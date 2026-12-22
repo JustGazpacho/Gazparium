@@ -213,19 +213,18 @@ applyLayerCount(3, true);
 const tankEl = document.getElementById('tank');
 tankEl.classList.toggle('blur', !!CONFIG.render.blurBack);
 let RS = 1;
-const WALLPAPER_CROP_TOP = 0.8;
 
 // adatta la vasca alla finestra senza deformarla
 function fitTank() {
   const st = document.getElementById('stage');
   const sw = st.clientWidth, sh = st.clientHeight;
   if (typeof wallpaperOn !== 'undefined' && wallpaperOn) {
-    const k = Math.max(0.2, Math.max(sw / W, sh / H));
-    const tw = Math.ceil(W * k), th = Math.ceil(H * k);
+    const k = Math.max(0.2, Math.min(sw / W, sh / H));
+    const tw = Math.round(W * k), th = Math.round(H * k);
     tankEl.style.width = tw + 'px';
     tankEl.style.height = th + 'px';
-    tankEl.style.left = -Math.round((tw - sw) / 2) + 'px';
-    tankEl.style.top = -Math.round((th - sh) * WALLPAPER_CROP_TOP) + 'px';
+    tankEl.style.left = Math.round((sw - tw) / 2) + 'px';
+    tankEl.style.top = Math.round((sh - th) / 2) + 'px';
     RS = Math.min((window.devicePixelRatio || 1) * k, CONFIG.render.maxScale * QUALITY);
     for (const name of allCanvases()) {
       cvs[name].width = Math.round(W * RS);
