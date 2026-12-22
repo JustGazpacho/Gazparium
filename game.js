@@ -288,7 +288,7 @@ function setWallpaper(on, gesture) {
   const room = document.querySelector('.room'), btn = document.getElementById('btnWallpaper');
   document.body.classList.toggle('wallpaper', on);
   btn.setAttribute('aria-pressed', String(on));
-  btn.textContent = on ? 'x Esci dallo sfondo' : '[] Sfondo';
+  btn.innerHTML = on ? "<svg class='ico' viewBox='0 0 24 24' aria-hidden='true'><path d='M6 6l12 12M18 6L6 18'/></svg> Esci dallo sfondo" : "<svg class='ico' viewBox='0 0 24 24' aria-hidden='true'><path d='M3 4h18v12H3zM8 20h8M12 16v4'/></svg> Sfondo";
   if (on) room.classList.add('wide');
   if (on) {
     wallpaperWasWide = room.classList.contains('wide');
@@ -4485,7 +4485,7 @@ function buildUI() {
 function togglePause() {
   state.paused = !state.paused;
   $('#btnPause').setAttribute('aria-pressed', String(state.paused));
-  $('#btnPause').textContent = state.paused ? '>' : '||';
+  $('#btnPause').innerHTML = state.paused ? "<svg class='ico' viewBox='0 0 24 24' aria-hidden='true'><path d='M8 5l11 7-11 7z'/></svg>" : "<svg class='ico' viewBox='0 0 24 24' aria-hidden='true'><path d='M9 5v14M15 5v14'/></svg>";
   say(state.paused ? 'In pausa (P per riprendere)' : 'Si riparte', 1500);
 }
 
