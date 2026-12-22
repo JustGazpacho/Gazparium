@@ -330,3 +330,4 @@ body.wallpaper .tank { position: absolute; }
 .layerbar button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; cursor: pointer; font-size: 12px; padding: 0; }
 .layerbar button[aria-pressed="true"] { background: #fff; color: #10202c; }
 body.wallpaper .layerbar { display: none; }
+.ico { width: 16px; height: 16px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
