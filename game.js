@@ -9,6 +9,7 @@ const state = {
   water: CONFIG.water.default,
   waterInt: 1, sandLight: 1, waterHex: '#2b8a96', sandHex: '#c9a873',
   sand: CONFIG.sand.default,
+  lights: { on: true, color: '#fff1c4', power: 1, count: 3, width: 1 },
   items: [],
   shrimps: [],
   snails: [],
@@ -234,7 +235,7 @@ function fitTank() {
     return;
   }
   tankEl.style.left = tankEl.style.top = '';
-  const pad = 9;
+  const pad = 14;
   const k = Math.max(0.2, Math.min((sw - pad * 2) / W, (sh - pad * 2) / H));
   tankEl.style.width = Math.floor(W * k) + 'px';
   tankEl.style.height = Math.floor(H * k) + 'px';
@@ -589,7 +590,8 @@ let bulkItems = false;
 const itemCap = () => Math.round(CONFIG.limits.items * Math.max(1, W / CONFIG.tank.width));
 function addItem(kind, layer, x, size, seed, yClick, patches) {
   layer = mapLayerName(layer);
-  if (!bulkItems && state.items.length >= itemCap()) {
+  // le piante non hanno limite e non contano per quello degli altri oggetti
+  if (!bulkItems && !PLANTS.has(kind) && state.items.filter(it => !PLANTS.has(it.kind)).length >= itemCap()) {
     say(`Limite di ${itemCap()} oggetti raggiunto: toglierne qualcuno prima di aggiungerne altri`);
     return null;
   }
@@ -1300,15 +1302,48 @@ function drawRibbon(g, it, t) {
   }
 }
 
+// ombra di contatto: toglie l'effetto "adesivo" agli oggetti appoggiati
+function contactShadow(g, x, y, hw) {
+  g.save(); g.translate(x, y); g.scale(1, Math.min(0.14, 11 / hw));
+  const s = g.createRadialGradient(0, 0, 0, 0, 0, hw * 1.25);
+  s.addColorStop(0, 'rgba(20,14,8,0.42)'); s.addColorStop(0.65, 'rgba(20,14,8,0.22)'); s.addColorStop(1, 'rgba(20,14,8,0)');
+  g.fillStyle = s; g.fillRect(-hw * 1.25, -hw * 1.25, hw * 2.5, hw * 2.5); g.restore();
+}
+// la base affonda: si ridisegna la stessa sabbia sopra il piede, con un profilo ondulato
+function bury(g, layer, x, y, hw, depth, follow) {
+  const c = sandCache[layer], k = c.width / W, n = Math.max(6, Math.round(hw / 9));
+  let top = y - depth;
+  g.save(); g.beginPath(); g.moveTo(x - hw * 1.15, y + 14);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n * 2 - 1, wave = Math.abs(Math.sin(i * 12.9898 + x * 0.07));
+    const px = x + u * hw * 1.15;
+    let py = y - depth * (0.25 + 0.75 * wave) * (1 - u ** 8);
+    // per le basi larghe il taglio segue anche la duna, dove e' piu' alta del piede
+    if (follow) py = Math.min(py, groundY(layer, px) + 3 + 3 * wave);
+    top = Math.min(top, py);
+    g.lineTo(px, py);
+  }
+  g.lineTo(x + hw * 1.15, y + 14); g.closePath(); g.clip();
+  const l = Math.max(0, x - hw * 1.2), t = Math.max(0, top - 2), w = Math.min(W - l, hw * 2.4), h = Math.min(H - t, y - top + 18);
+  if (w > 0 && h > 0) for (let i = 0; i < 3; i++) g.drawImage(c, l * k, t * k, w * k, h * k, l, t, w, h);
+  g.restore();
+}
+
 function drawGrass(g, it, t) {
-  const P = CONFIG.plants.grass, r = rng(it.seed), n = 14 + Math.floor(r() * 8);
+  const P = CONFIG.plants.grass, r = rng(it.seed), n = 18 + Math.floor(r() * 9);
+  // ogni ciuffo ha la sua altezza, cosi' una fila non diventa una striscia uniforme
+  const vigor = 0.5 + r() * 0.65;
   for (let i = 0; i < n; i++) {
-    const h = (P.height[0] + r() * (P.height[1] - P.height[0])) * it.size;
+    // a cupola: fili alti al centro, bassi e inclinati in fuori ai bordi
+    const u = r() + r() - 1, h = (P.height[0] + r() * (P.height[1] - P.height[0])) * it.size * vigor * (1 - 0.6 * Math.abs(u));
+    const col = P.colors[Math.floor(r() * P.colors.length)];
+    g.save(); g.translate(u * 36 * it.size, r() * 7 - 2);
     blade(g, {
-      x: (r() - 0.5) * 48 * it.size, h, w: 2.6,
-      bend: (r() - 0.5) * 0.8, phase: r() * 6.28 + it.x * 0.02, amp: 3 + h * 0.08,
-      col: tint(P.colors[Math.floor(r() * P.colors.length)], it.layer),
+      x: 0, h, w: 2.2,
+      bend: u * 0.7 + (r() - 0.5) * 0.5, phase: r() * 6.28 + it.x * 0.02, amp: 3 + h * 0.08,
+      col: tint(col, it.layer),
     }, t);
+    g.restore();
   }
 }
 
@@ -1544,26 +1579,63 @@ const KINDS = {
   float:  { draw: drawFloat, floating: true, init: it => { it.hw = 38 * it.size; it.bh = 14; it.bb = 70 * it.size; } },
 };
 
+const PLANTS = new Set(['ribbon', 'stem', 'grass', 'fern', 'moss', 'marimo', 'float']);
+function drawPlants(g, layer, now) {
+  for (const it of state.items) {
+    if (it.layer !== layer || !PLANTS.has(it.kind)) continue;
+    g.save(); g.translate(it.x, it.y); KINDS[it.kind].draw(g, it, now); g.restore();
+  }
+}
+// il livello segue l'altezza del puntatore: appoggio su un oggetto, altrimenti la fascia di sabbia.
+// null = in piena acqua, sopra il fondale piu' lontano
+function surfaceLayer(x, y, onTop) {
+  if (onTop) for (const L of [...LAYERS].reverse()) for (const o of state.items) {
+    if (o.layer !== L || o.dragging || !o.p) continue;
+    const t = topAt(o, x - o.x);
+    if (t !== null && y >= o.y + t - 12 && y < o.y - 4) return L;
+  }
+  if (y < groundY('back', x) - 14) return null;
+  return LAYERS.reduce((a, b) => Math.abs(groundY(b, x) - y) < Math.abs(groundY(a, x) - y) ? b : a);
+}
+function setAutoLayer(name) {
+  if (name && name !== state.layer) { state.layer = name; syncLayerUI(name); }
+}
+
 // sabbia e oggetti; chi e' in grotta va tra retro e ombra
 function renderLayer(layer, now) {
   const g = ctxs[layer];
   g.setTransform(RS, 0, 0, RS, 0, 0);
   g.clearRect(0, 0, W, H);
   g.drawImage(sandCache[layer], 0, 0, W, H);
-  for (const it of state.items) {
-    if (it.layer !== layer) continue;
+  const toys = window.toyScene;
+  // prima arredo, poi giochi, poi piante: le piante stanno davanti ai giochi
+  const here = state.items.filter(it => it.layer === layer).sort((a, b) => PLANTS.has(a.kind) - PLANTS.has(b.kind));
+  let toysDone = false;
+  const toysUnder = () => { if (!toysDone) toys?.under(g, layer, now); toysDone = true; };
+  for (const it of here) {
+    if (PLANTS.has(it.kind)) toysUnder();
     const def = KINDS[it.kind];
     if (def.drawBack) {
       g.save(); g.translate(it.x, it.y); def.drawBack(g, it, now); g.restore();
       for (const s of allAnimals()) if (s.cave === it) ANIMALS[s.type].draw(g, s, now);
       if (def.drawShade) def.drawShade(g, it, now);
     }
+    // solo chi tocca il fondale (non chi galleggia o sta sopra una roccia)
+    const onSand = !def.floating && Math.abs(it.y - groundY(layer, it.x)) < 16;
+    const plant = PLANTS.has(it.kind), foot = plant ? Math.min(it.hw, 30 * it.size) : it.hw;
     g.save();
     g.translate(it.x, it.y);
     def.draw(g, it, now);
     g.restore();
+    if (onSand) {
+      const depth = plant ? 5 : 9;
+      bury(g, layer, it.x, it.y, foot, depth);
+      // l'ombra va dopo la sabbia e sulla linea di contatto, altrimenti ne resta coperta
+      contactShadow(g, it.x, it.y - depth * 0.55, foot);
+    }
   }
-  drawAnimals(g, layer, now); drawFoods(g, layerIndex(layer));
+  toysUnder();
+  drawAnimals(g, layer, now); toys?.over(g, layer, now); drawFoods(g, layerIndex(layer));
 }
 
 // registro animali: lista, disegno, nascita, ripristino
@@ -2517,7 +2589,7 @@ function pickFishTarget(s) {
     if (Math.random() < 0.3 && !shoalMates(s).length) joinShoal(s);
     for (const o of shoalMates(s)) {
       if (o.state === 'swim' && Math.hypot(o.x - s.x, o.y - s.y) < 300) {
-        s.tx = clamp(o.tx + rand(-70, 70), 60, W - 60); s.ty = o.ty + rand(-45, 45); s.tz = clamp(o.tz + rand(-40, 40), 0, 2 * FISH_Z);
+        s.tx = clamp(o.tx + rand(-70, 70), 60, W - 60); s.ty = o.ty + rand(-45, 45); s.tz = clamp(o.tz + rand(-40, 40), 0, TOP * FISH_Z);
         return;
       }
     }
@@ -4036,7 +4108,7 @@ function refreshBook() {
   renderEntryDynamic();
 }
 
-let waterKey = '', waterGrad = null, rayGrad = null;
+let waterKey = '', waterGrad = null;
 function drawWater(now) {
   const g = ctxs.water, Wt = waterLook();
   g.setTransform(RS, 0, 0, RS, 0, 0);
@@ -4045,25 +4117,68 @@ function drawWater(now) {
     waterKey = key;
     waterGrad = g.createLinearGradient(0, 0, 0, H);
     waterGrad.addColorStop(0, Wt.top); waterGrad.addColorStop(0.5, Wt.mid); waterGrad.addColorStop(1, Wt.bottom);
-    rayGrad = g.createLinearGradient(0, 0, 0, H * 0.9);
-    rayGrad.addColorStop(0, `rgba(${Wt.ray},0.16)`); rayGrad.addColorStop(1, `rgba(${Wt.ray},0)`);
   }
   g.fillStyle = waterGrad;
   g.fillRect(0, 0, W, H);
   if (backdropCache) g.drawImage(backdropCache, 0, 0, W, H);
-  const tw = REDUCED ? 0 : now;
-  g.fillStyle = rayGrad;
-  const nRays = Math.max(8, Math.round(W / 175)), step = W / nRays;
-  for (let i = 0; i < nRays; i++) {
-    const x0 = i * step + step * 0.2 + Math.sin(tw * 0.0002 + i * 1.7) * 60;
-    const w = 50 + (i % 3) * 34, drift = 260 + Math.sin(tw * 0.00015 + i) * 60;
-    g.beginPath();
-    g.moveTo(x0, 0); g.lineTo(x0 + w, 0);
-    g.lineTo(x0 + w - drift, H * 0.9); g.lineTo(x0 - drift - w * 0.4, H * 0.9);
-    g.closePath();
-    g.fill();
+  drawLights();
+}
+
+// luci: canvas a parte fuso in "screen", ridisegnato solo se cambia qualcosa
+let lightKey = '';
+function drawLights() {
+  const L = state.lights, key = [L.on, L.color, L.power, L.count, L.width, W, H].join();
+  if (key === lightKey) return;
+  lightKey = key;
+  const c = document.getElementById('layer-light'), g = c.getContext('2d');
+  c.width = Math.round(W / 2); c.height = Math.round(H / 2);
+  g.setTransform(0.5, 0, 0, 0.5, 0, 0);
+  document.getElementById('tank').classList.toggle('dark', !L.on);
+  // lampade in HTML: stanno sul bordo, sopra l'acqua
+  document.getElementById('lamps').replaceChildren(...Array.from({ length: L.count }, (_, i) => {
+    const lamp = document.createElement('i');
+    lamp.style.left = (i + 0.5) / L.count * 100 + '%';
+    lamp.style.borderBottomColor = L.on ? L.color : '#59666c';
+    return lamp;
+  }));
+  const step = W / L.count, rgb = [1, 3, 5].map(i => parseInt(L.color.slice(i, i + 2), 16)).join();
+  const col = a => `rgba(${rgb},${Math.min(1, a)})`;
+  for (let i = 0; i < L.count; i++) {
+    const x = step * (i + 0.5), spread = Math.min(step, 520) * 0.6 * L.width;
+    if (L.on) {
+      const beam = g.createLinearGradient(0, 0, 0, H);
+      beam.addColorStop(0, col(0.16 * L.power)); beam.addColorStop(1, col(0.02 * L.power));
+      g.fillStyle = beam;
+      for (const k of [1, 0.75, 0.5, 0.28]) {
+        g.beginPath(); g.moveTo(x - 46, 0); g.lineTo(x + 46, 0);
+        g.lineTo(x + spread * k, H); g.lineTo(x - spread * k, H); g.fill();
+      }
+      for (const [y, r, sy, a] of [[0, 110, 0.7, 0.7], [H * 0.88, spread, 0.28, 0.28]]) {
+        g.save(); g.translate(x, y); g.scale(1, sy);
+        const glow = g.createRadialGradient(0, 0, 0, 0, 0, r);
+        glow.addColorStop(0, col(a * L.power)); glow.addColorStop(1, col(0));
+        g.fillStyle = glow; g.fillRect(-r, -r, r * 2, r * 2);
+        g.restore();
+      }
+    }
   }
 }
+
+function setLight(key, value) {
+  state.lights[key] = value;
+  syncLightUI();
+}
+function syncLightUI() {
+  const L = state.lights, btn = document.getElementById('btnLight');
+  for (const [id, key] of LIGHT_INPUTS) document.getElementById(id).value = L[key];
+  btn.textContent = L.on ? 'Luci: on' : 'Luci: off';
+  btn.setAttribute('aria-pressed', String(L.on));
+}
+const LIGHT_INPUTS = [['lightHex', 'color'], ['lightPower', 'power'], ['lightCount', 'count'], ['lightWidth', 'width']];
+for (const [id, key] of LIGHT_INPUTS) {
+  document.getElementById(id).addEventListener('input', e => setLight(key, key === 'color' ? e.target.value : +e.target.value));
+}
+document.getElementById('btnLight').addEventListener('click', () => setLight('on', !state.lights.on));
 
 function updateFx(dt) {
   const B = CONFIG.bubbles;
@@ -4261,7 +4376,7 @@ const CATEGORIES = [
   { id: 'amphibians', label: 'Anfibi', quick: [] },
 ];
 const HINTS = {
-  move:   'Trascina rocce, piante, gamberi e lumache. Clicca un elemento per selezionarlo: il livello lo sposta (gli animali ci camminano o nuotano), Canc lo elimina.',
+  move:   'Trascina rocce, piante, gamberi e lumache. Clicca un elemento per selezionarlo: trascinandolo in alto va dietro, in basso viene avanti, Canc lo elimina.',
   erase:  'Clicca un elemento, un gambero o una lumaca per toglierlo.',
   food:   'Cade nel livello scelto: gli animali la cercano anche negli altri livelli, su rocce e lastre.',
   rock:   'Clicca sopra a una roccia o a una lastra per impilare.',
@@ -4691,7 +4806,7 @@ function save() {
   if (saveLocked) return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      v: 3, layerCount: state.layerCount, waterInt: state.waterInt, sandLight: state.sandLight, waterHex: state.waterHex, sandHex: state.sandHex, sand: state.sand, water: state.water, backdrop: state.backdrop, items: snapshot(),
+      v: 3, layerCount: state.layerCount, waterInt: state.waterInt, sandLight: state.sandLight, waterHex: state.waterHex, sandHex: state.sandHex, sand: state.sand, lights: state.lights, water: state.water, backdrop: state.backdrop, items: snapshot(),
       breeding: state.breeding, zoom: state.zoom,
       limits: Object.fromEntries(POP_ROWS.map(r => [r.type, maxOf(r.type)])),
       animals: allAnimals().map(animalData),
@@ -4723,6 +4838,8 @@ function load() {
     if (CONFIG.water.presets[d.water] || d.water === 'custom') state.water = d.water;
     for (const k of ['waterInt', 'sandLight', 'waterHex', 'sandHex']) if (d[k] !== undefined) state[k] = d[k];
     syncLookUI();
+    Object.assign(state.lights, d.lights);
+    syncLightUI();
     if (CONFIG.backdrop.presets[d.backdrop]) state.backdrop = d.backdrop;
     tintCache.clear();
     rebuildSand();
@@ -4865,6 +4982,13 @@ function erase(x, y) {
 
 function applyTool(x, y) {
   const tool = state.tool;
+  if (tool !== 'erase' && tool !== 'float') {
+    const s = surfaceLayer(x, y, !SAND_ONLY.has(tool));
+    const swims = tool.startsWith('fish-'), animal = swims || tool.startsWith('crit-') || ['shrimp', 'snail', 'axolotl', 'food'].includes(tool);
+    // in piena acqua: animali a profondita' casuale, arredo sul fondo (le lastre sospese restano dov'erano)
+    if (animal) setAutoLayer((!swims && s) || LAYERS[randomDepth()]);
+    else setAutoLayer(s || (tool === 'ledge' ? null : 'back'));
+  }
   if (tool === 'shrimp') { if (canAdd('shrimp')) addShrimp(x, Math.max(40, y), undefined, { depth: layerIndex(state.layer) }); }
   else if (tool === 'snail') { if (canAdd('snail')) addSnail(x, undefined, y, layerIndex(state.layer)); }
   else if (tool === 'axolotl') { if (canAdd('axolotl')) addAxolotl(x, Math.max(40, y), undefined, { depth: layerIndex(state.layer) }); }
@@ -4945,8 +5069,18 @@ fxCanvas.addEventListener('pointermove', e => {
     if (d.type === 'creature') {
       d.obj.x = clamp(p.x + d.ox, 30, W - 30);
       d.obj.y = clamp(p.y + d.oy, 20, H - 10);
+      const s = d.obj.type !== 'fish' && surfaceLayer(d.obj.x, d.obj.y, true);
+      if (s) { d.obj.depth = d.obj.dTarget = layerIndex(s); setAutoLayer(s); }
     } else {
       const o = d.obj, nx = clamp(p.x + d.ox, 20, W - 20);
+      const def = KINDS[o.kind], base = p.y + d.oy;
+      const s = !def.floating && (surfaceLayer(nx, base, !SAND_ONLY.has(o.kind)) || (def.freeY ? null : 'back'));
+      if (s && s !== o.layer) {
+        o.layer = s;
+        for (const q of d.items) q.layer = s;
+        for (const c of d.creatures) c.depth = c.dTarget = layerIndex(s);
+        setAutoLayer(s);
+      }
       const ny = placeY(o.kind, o.layer, nx, p.y + d.oy - (KINDS[o.kind].freeY ? 0 : 30), o);
       const dx = nx - o.x, dy = ny - o.y;
       o.x = nx; o.y = ny;

@@ -13,6 +13,9 @@
     <section class="stage" id="stage">
       <div class="tank" id="tank">
         <canvas id="layer-water"  aria-hidden="true"></canvas>
+        <canvas id="layer-light" aria-hidden="true"></canvas>
+        <div id="lamps" aria-hidden="true"></div>
+        <div id="shade" aria-hidden="true"></div>
         <canvas id="layer-fx" tabindex="0" role="application" aria-label="Acquario. Con la tastiera: frecce per muovere il cursore, Invio per usare lo strumento scelto, Canc per eliminare l'elemento selezionato"></canvas>
       </div>
       <div class="layerbar" id="layerBar" role="group" aria-label="Livello di profondita'"></div>
@@ -70,6 +73,20 @@
         <h2>Acqua</h2>
         <div id="waterChips" class="chips"></div>
         <div class="lookrow"><label for="waterInt">Intensita'</label><input id="waterInt" type="range" min="0" max="1.6" step="0.05" value="1"><input id="waterHex" type="color" aria-label="Colore acqua personalizzato"></div>
+        <h2>Giochi</h2>
+        <div class="chips">
+          <button type="button" class="chip plain" data-toy="sub">Sottomarino</button>
+          <button type="button" class="chip plain" data-toy="chest">Forziere</button>
+          <button type="button" class="chip plain" data-toy="hoop">Cerchio</button>
+          <button type="button" class="chip plain" data-toy="volcano">Vulcano</button>
+          <button type="button" class="chip plain" id="btnClearToys">Togli giochi</button>
+        </div>
+        <p class="saveinfo">Trascina per spostare, doppio clic per togliere.</p>
+        <h2>Luci</h2>
+        <div class="lookrow"><label for="lightHex">Colore</label><input id="lightHex" type="color" value="#fff1c4"></div>
+        <div class="lookrow"><label for="lightPower">Intensita'</label><input id="lightPower" type="range" min="0" max="2" step="0.05" value="1"></div>
+        <div class="lookrow"><label for="lightCount">Lampade</label><input id="lightCount" type="range" min="1" max="6" step="1" value="3"></div>
+        <div class="lookrow"><label for="lightWidth">Ampiezza</label><input id="lightWidth" type="range" min="0.4" max="2" step="0.05" value="1"></div>
         <h2>Livelli di profondita'</h2>
         <div class="zoomrow lvrow">
           <input id="layerCount" type="range" min="3" max="7" step="1" value="3" aria-label="Numero di livelli">
@@ -122,7 +139,10 @@
 
   </main>
 
+  <div class="floatbar">
+  <button type="button" class="btn wallbtn lightbtn" id="btnLight" aria-pressed="true">Luci: on</button>
   <button type="button" class="btn wallbtn" id="btnWallpaper" aria-pressed="false" title="Usa l'acquario come sfondo (schermo intero, resta acceso)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg> Sfondo</button>
+  </div>
 
   <div class="overlay" id="book" hidden>
     <div class="book" role="dialog" aria-modal="true" aria-label="Bestiario e guida">
@@ -141,8 +161,8 @@
         <ol>
           <li><b>Parti da un acquario pronto.</b> Nella scheda <i>Ambiente</i> premi "Acquario pronto": arredo, piante e animali in un clic. Puoi rifarlo quando vuoi.</li>
           <li><b>Aggiungi per gruppi.</b> Nella scheda <i>Costruisci</i> scegli una categoria (Arredo, Piante, Pesci, Gamberi, Granchi, Lumache, Anfibi). Alcune hanno un pulsante che aggiunge un insieme intero: "Tutte le piante (mix)", "Un branco di ogni specie"..</li>
-          <li><b>Aggiungi uno alla volta.</b> Scegli lo strumento e clicca nella vasca: un animale per clic, nel punto che scegli. <i>Dietro / Centro / Davanti</i> decide in che livello va. Prato, Muschio e Ciottolo si possono dipingere trascinando.</li>
-          <li><b>Cambia idea.</b> Con "Sposta" clicca un elemento o un animale per selezionarlo, trascinalo, cambia il suo livello. <i>Canc</i> lo elimina, <i>Ctrl+Z</i> annulla (anche "Acquario pronto" e "Svuota animali"). <i>P</i> mette in pausa. Da tastiera: Tab fino alla vasca, frecce per spostare il cursore, Invio per usare lo strumento.</li>
+          <li><b>Aggiungi uno alla volta.</b> Scegli lo strumento e clicca nella vasca: un animale per clic, nel punto che scegli. Il livello segue l'altezza: clicca pi&ugrave; in alto sul fondale per metterlo dietro, pi&ugrave; in basso per metterlo davanti. Prato, Muschio e Ciottolo si possono dipingere trascinando.</li>
+          <li><b>Cambia idea.</b> Con "Sposta" clicca un elemento o un animale per selezionarlo, trascinalo: su va dietro, gi&ugrave; viene avanti. <i>Canc</i> lo elimina, <i>Ctrl+Z</i> annulla (anche "Acquario pronto" e "Svuota animali"). <i>P</i> mette in pausa. Da tastiera: Tab fino alla vasca, frecce per spostare il cursore, Invio per usare lo strumento.</li>
           <li><b>Non serve salvare.</b> L'acquario si salva da solo ogni minuto e quando chiudi la pagina, e lo ritrovi alla riapertura.</li>
           <li><b>Dai da mangiare.</b> Lo strumento "Cibo" (o il pulsante nella scheda <i>Vita</i>) fa cadere pastiglie: tutti le cercano, anche su rocce e lastre.</li>
           <li><b>Guarda la vita.</b> Nella scheda <i>Vita</i> vedi quanti animali ci sono e i limiti (puoi alzarli). Con il tempo x3 o x8 vedi nascere i piccoli (e, dopo molto tempo, gli animali invecchiano: la popolazione si assesta da sola): ereditano ogni tratto da uno dei due genitori, con qualche mutazione. Il colore dei gamberi muta un passo alla volta lungo lo schema di selezione (per esempio red cherry -> sakura -> fire red).</li>
@@ -154,5 +174,6 @@
 
   <script src="config.js"></script>
   <script src="game.js"></script>
+  <script src="toys.js"></script>
 </body>
 </html>

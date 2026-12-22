@@ -331,3 +331,22 @@ body.wallpaper .tank { position: absolute; }
 .layerbar button[aria-pressed="true"] { background: #fff; color: #10202c; }
 body.wallpaper .layerbar { display: none; }
 .ico { width: 16px; height: 16px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#layer-light { z-index: 1; mix-blend-mode: screen; }
+#layer-fx { z-index: 2; }
+.tank { isolation: isolate; transition: filter .6s; }
+.floatbar { position: fixed; right: 12px; bottom: 12px; z-index: 20; display: flex; gap: 8px; }
+.floatbar .wallbtn { position: static; }
+.panel { padding-bottom: 58px; }
+.lookrow input[type="range"] { grid-column: 2 / -1; }
+.lookrow input[type="range"]:has(+ input[type="color"]) { grid-column: 2; }
+#lamps i { position: absolute; bottom: 100%; z-index: 3; width: 7%; height: 11px; transform: translateX(-50%); box-sizing: border-box; background: #20282c; border-bottom: 4px solid; border-radius: 5px 5px 0 0; pointer-events: none; }
+body.wallpaper #lamps i { bottom: auto; top: 0; border-radius: 0; }
+.tank { overflow: visible; }
+
+/* a luci spente si scurisce tutto tranne il livello luminoso dei giochi */
+#layer-glow { z-index: 1; }
+/* buio: un solo velo, le luci dei giochi stanno sopra */
+#shade { position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: rgba(2, 8, 16, .62); opacity: 0; transition: opacity .6s; pointer-events: none; }
+.tank.dark #shade { opacity: 1; }
+.tank.dark #layer-fx { opacity: .55; }
+#layerSeg { display: none; }
