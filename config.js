@@ -1,6 +1,6 @@
 const CONFIG = {
 
-  tank: { width: 1400, height: 1000 },
+  tank: { width: Math.max(1400, Math.round(1000 * screen.width / screen.height)), height: 1000 },
 
   // maxScale: nitidezza; blurBack: sfoca il livello dietro (pesante)
   render: { maxScale: 1.5, blurBack: false },
