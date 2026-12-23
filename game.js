@@ -147,6 +147,8 @@ function applyLayerCount(n, init) {
     for (const a of allAnimals()) { a.depth = idxOf(a.depth); a.dTarget = a.depth; if (a.tz !== undefined) a.tz = a.depth * FISH_Z; }
     for (const f of state.foods) f.depth = idxOf(f.depth);
     state.layer = mapLayerName(state.layer);
+    // il fondo dei livelli cambia: tutto si riappoggia
+    if (state.items.length) restoreItems(snapshot().map(d => ({ ...d, free: true })));
   }
   if (!init) {
     tintCache.clear(); fitTank(); buildLayerUI();
@@ -178,9 +180,18 @@ function syncLayerUI(layer) {
 function chooseLayer(name) {
   state.layer = name;
   const sel = state.selected;
-  if (sel && state.tool === 'move') {
+  if (sel?.toy) { pushUndo(); window.toyScene.setLayer(sel.toy, name); }
+  else if (sel && state.tool === 'move') {
     if (sel.type) sendToLayer(sel, layerIndex(name));
-    else editSelected(snap => { snap.layer = name; });
+    else if (sel.layer !== name) {
+      const load = collectPassengers(sel), riders = load.items.map(o => state.items.indexOf(o));
+      editSelected((snap, all) => {
+        const dy = KINDS[sel.kind].freeY ? clamp(snap.y, 90, groundY(name, snap.x) - 20) - snap.y
+          : groundY(name, snap.x) - groundY(snap.layer, snap.x);
+        for (const d of [snap, ...riders.map(i => all[i])]) { d.layer = name; d.y += dy; }
+        for (const c of load.creatures) { c.depth = c.dTarget = layerIndex(name); c.y += dy; }
+      });
+    }
   }
   syncLayerUI(name);
 }
@@ -453,8 +464,9 @@ const SOLID = new Set(['cave', 'rock', 'wood', 'ledge']);
 
 // evita che le grotte si compenetrino
 function freeSpot(it) {
-  if (!SOLID.has(it.kind)) return it.x;
-  const others = state.items.filter(o => o.layer === it.layer && SOLID.has(o.kind) && (o.kind === 'cave' || it.kind === 'cave'));
+  if (!SOLID.has(it.kind) || it.kind === 'ledge') return it.x;
+  const others = state.items.filter(o => o !== it && !o.dragging && o.layer === it.layer && SOLID.has(o.kind) && (o.kind === 'cave' || it.kind === 'cave')
+    && !(o.kind === 'ledge' && o.y < groundY(it.layer, it.x) - it.bh));
   const fits = x => others.every(o => {
     const cave = it.kind === 'cave' ? it : o, other = cave === it ? o : it;
     return Math.abs(x - o.x) >= (other.kind === 'cave' ? (it.hw + o.hw) * 0.95 : cave.hw + other.hw * 0.6);
@@ -586,15 +598,7 @@ function drawSprite(g, s) {
   g.drawImage(s.cv, s.x0, s.y0, s.cv.width / RS, s.cv.height / RS);
 }
 
-let bulkItems = false;
-const itemCap = () => Math.round(CONFIG.limits.items * Math.max(1, W / CONFIG.tank.width));
-function addItem(kind, layer, x, size, seed, yClick, patches) {
-  layer = mapLayerName(layer);
-  // le piante non hanno limite e non contano per quello degli altri oggetti
-  if (!bulkItems && !PLANTS.has(kind) && state.items.filter(it => !PLANTS.has(it.kind)).length >= itemCap()) {
-    say(`Limite di ${itemCap()} oggetti raggiunto: toglierne qualcuno prima di aggiungerne altri`);
-    return null;
-  }
+function makeItem(kind, layer, x, size, seed, patches) {
   const def = KINDS[kind];
   const it = {
     kind, layer, x, size, alive: true,
@@ -605,6 +609,44 @@ function addItem(kind, layer, x, size, seed, yClick, patches) {
   it.hw = it.hw || 28 * size;
   it.bh = it.bh || 50 * size;
   it.bb = it.bb || 12;
+  return it;
+}
+
+// forma del prossimo oggetto: decisa prima del clic
+const newShape = () => ({ seed: Math.random() * 1e9 | 0, k: rand(0.9, 1.1) });
+let nextShape = newShape(), ghost = null;
+
+// il livello di un oggetto segue il puntatore; lastre e galleggianti restano su quello scelto
+const itemLayer = (tool, x, y) => tool === 'ledge' || tool === 'float' ? state.layer
+  : surfaceLayer(x, y, !SAND_ONLY.has(tool)) || 'back';
+
+// dove finira' davvero l'oggetto: usato dal cerchio di anteprima
+function previewSpot(tool, x, y) {
+  const layer = itemLayer(tool, x, y);
+  if (tool === 'moss' || tool === 'algae') {
+    const host = findHost(x, y, layer);
+    if (host) return { x, y: host.o.y + topAt(host.o, host.u), layer: host.o.layer };
+    if (tool === 'algae') return null;
+  }
+  const key = [tool, state.size, nextShape.seed].join();
+  if (!ghost || ghost.key !== key) ghost = { key, it: makeItem(tool, layer, x, state.size * nextShape.k, nextShape.seed) };
+  const it = ghost.it;
+  it.layer = layer; it.x = x;
+  const free = !PLANTS.has(tool) && state.items.filter(o => !PLANTS.has(o.kind)).length >= itemCap() ? null : freeSpot(it);
+  if (free !== null) it.x = free;
+  return { x: it.x, y: placeY(tool, layer, it.x, y, it), layer, full: free === null };
+}
+
+let bulkItems = false;
+const itemCap = () => Math.round(CONFIG.limits.items * Math.max(1, W / CONFIG.tank.width));
+function addItem(kind, layer, x, size, seed, yClick, patches) {
+  layer = mapLayerName(layer);
+  // le piante non hanno limite e non contano per quello degli altri oggetti
+  if (!bulkItems && !PLANTS.has(kind) && state.items.filter(it => !PLANTS.has(it.kind)).length >= itemCap()) {
+    say(`Limite di ${itemCap()} oggetti raggiunto: toglierne qualcuno prima di aggiungerne altri`);
+    return null;
+  }
+  const it = makeItem(kind, layer, x, size, seed, patches);
   if (!bulkItems) {
     const free = freeSpot(it);
     if (free === null) { say('Non c\'e\' spazio libero in questo livello: prova un altro livello o una dimensione piu\' piccola'); return null; }
@@ -1588,14 +1630,17 @@ function drawPlants(g, layer, now) {
 }
 // il livello segue l'altezza del puntatore: appoggio su un oggetto, altrimenti la fascia di sabbia.
 // null = in piena acqua, sopra il fondale piu' lontano
-function surfaceLayer(x, y, onTop) {
+function surfaceLayer(x, y, onTop, keep) {
   if (onTop) for (const L of [...LAYERS].reverse()) for (const o of state.items) {
     if (o.layer !== L || o.dragging || !o.p) continue;
     const t = topAt(o, x - o.x);
     if (t !== null && y >= o.y + t - 12 && y < o.y - 4) return L;
   }
   if (y < groundY('back', x) - 14) return null;
-  return LAYERS.reduce((a, b) => Math.abs(groundY(b, x) - y) < Math.abs(groundY(a, x) - y) ? b : a);
+  const gap = l => Math.abs(groundY(l, x) - y);
+  const best = LAYERS.reduce((a, b) => gap(b) < gap(a) ? b : a);
+  // chi si trascina resta nel suo livello dove le linee del fondo quasi si incrociano
+  return keep && gap(keep) <= gap(best) + 5 ? keep : best;
 }
 function setAutoLayer(name) {
   if (name && name !== state.layer) { state.layer = name; syncLayerUI(name); }
@@ -4284,7 +4329,7 @@ function renderFx(now) {
     else g.ellipse(sel.x, sel.y - 10 * k, 34 * k, 22 * k, 0, 0, TAU);
     g.stroke();
     g.setLineDash([]);
-  } else if (sel) {
+  } else if (sel && !sel.toy) {
     const x = sel.x - sel.hw - 5, y = sel.y - sel.bh - 5, w = sel.hw * 2 + 10, h = sel.bh + sel.bb + 10;
     g.strokeStyle = 'rgba(255,255,255,0.9)';
     g.lineWidth = 1.5;
@@ -4298,13 +4343,19 @@ function renderFx(now) {
     g.beginPath(); g.arc(kb.x, kb.y, 14, 0, TAU); g.moveTo(kb.x - 22, kb.y); g.lineTo(kb.x + 22, kb.y); g.moveTo(kb.x, kb.y - 22); g.lineTo(kb.x, kb.y + 22); g.stroke();
   }
   const hv = state.hover;
-  if (hv && KINDS[state.tool] && !state.drag) {
-    const y = placeY(state.tool, state.layer, hv.x, hv.y);
-    g.strokeStyle = 'rgba(255,255,255,0.85)';
+  const spot = hv && !state.drag && (KINDS[state.tool] || state.tool === 'algae') && previewSpot(state.tool, hv.x, hv.y);
+  if (hv && !state.drag && state.tool.startsWith('toy-')) window.toyScene.preview(g, state.tool.slice(4), hv.x, hv.y, state.size, now);
+  if (spot) {
+    // piu' piccolo se lontano; rosso se in quel livello non c'e' spazio
+    const i = layerIndex(spot.layer), k = depthK(i);
+    g.strokeStyle = spot.full ? '#ff6a5a' : 'rgba(255,255,255,0.85)';
     g.lineWidth = 1.5;
     g.setLineDash([4, 3]);
-    g.beginPath(); g.ellipse(hv.x, y, 18, 5, 0, 0, TAU); g.stroke();
+    g.beginPath(); g.ellipse(spot.x, spot.y, 18 * k, 5 * k, 0, 0, TAU); g.stroke();
     g.setLineDash([]);
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.font = '13px sans-serif';
+    g.fillText(layerLabel(spot.layer, i), spot.x + 24 * k, spot.y + 4);
   }
 }
 
@@ -4360,6 +4411,11 @@ const TOOLS = [
   { id: 'crit-ampullaria', label: 'Ampullaria', sub: 'lumaca grande',    cat: 'snails' },
 
   { id: 'axolotl', label: 'Axolotl',   sub: 'Ambystoma',   cat: 'amphibians' },
+
+  { id: 'toy-sub',     label: 'Sottomarino', sub: 'si immerge',  cat: 'toys' },
+  { id: 'toy-chest',   label: 'Forziere',    sub: 'sul fondo',   cat: 'toys' },
+  { id: 'toy-hoop',    label: 'Cerchio',     sub: 'per i pesci', cat: 'toys' },
+  { id: 'toy-volcano', label: 'Vulcano',     sub: 'sul fondo',   cat: 'toys' },
 ];
 // categorie; quick = comandi di gruppo
 const CATEGORIES = [
@@ -4374,14 +4430,15 @@ const CATEGORIES = [
   { id: 'crabs', label: 'Granchi', quick: [] },
   { id: 'snails', label: 'Lumache', quick: [] },
   { id: 'amphibians', label: 'Anfibi', quick: [] },
+  { id: 'toys', label: 'Giochi', quick: [{ label: 'Togli tutti i giochi', fn: () => { pushUndo(); window.toyScene.clear(); state.selected = null; refreshSelUI(); } }] },
 ];
 const HINTS = {
-  move:   'Trascina rocce, piante, gamberi e lumache. Clicca un elemento per selezionarlo: trascinandolo in alto va dietro, in basso viene avanti, Canc lo elimina.',
+  move:   'Trascina rocce, piante, gamberi e lumache. Clicca un elemento per selezionarlo: trascinandolo in alto va dietro, in basso viene avanti, Canc lo elimina. Lastre: dalle colonne si spostano, dal piano in alto si regola l\'altezza.',
   erase:  'Clicca un elemento, un gambero o una lumaca per toglierlo.',
   food:   'Cade nel livello scelto: gli animali la cercano anche negli altri livelli, su rocce e lastre.',
   rock:   'Clicca sopra a una roccia o a una lastra per impilare.',
   pebble: 'Trascina per spargere ciottoli.',
-  ledge:  'Clicca a qualsiasi altezza: i sostegni arrivano da soli fino al fondo. Gamberi e lumache ci camminano sopra.',
+  ledge:  'Clicca o trascina a qualsiasi altezza: la lastra resta nel livello scelto (pulsanti in alto a sinistra o tasti 1-7). I sostegni arrivano da soli fino al fondo. Con Sposta: trascina le colonne per spostarla (su va dietro, giù viene avanti), il piano in alto per l\'altezza.',
   cave:   'Dall\'apertura i gamberi entrano e spariscono dietro la roccia. Sulla cupola cresce il muschio.',
   wood:   'Legno rigido: ad arco (bonsai), spiderwood ramificato o tronco con radici. Il modello esce a caso.',
   float:  'Si posa sempre in superficie; le radici pendono nell\'acqua.',
@@ -4392,7 +4449,7 @@ const HINTS = {
   moss:   'Clicca su una roccia, grotta o lastra: il muschio cresce e si espande. Altrove forma un cuscino.',
   algae:  'Clicca su una roccia. Gamberi e lumache la brucano.',
   marimo: 'Palla di alga, adorata dai gamberi.',
-  shrimp: 'Nasce nel livello scelto (Dietro, Centro, Davanti) e cade sulla superficie sotto. Poi si sposta tra i livelli da solo.',
+  shrimp: 'Il livello segue l\'altezza del clic; cade sulla superficie sotto. Poi si sposta tra i livelli da solo.',
   axolotl: 'Cade e atterra sulla superficie sotto. Cammina sul fondo, nuota e ogni tanto sale a prendere aria. Ogni axolotl ha colori, branchie e disegno diversi.',
   'fish-neon':    'Un neon per clic. Mettine diversi: nuotano in branco.',
   'fish-rasbora': 'Una rasbora per clic. Mettine diverse: nuotano in branco.',
@@ -4416,7 +4473,7 @@ const HINTS = {
   'crit-filtratore': 'Gambero filtratore: apre i ventagli e cattura il cibo dall\'acqua.',
   'crit-cpo': 'Gamberetto di fiume nano: arancione, con le chele.',
   'crit-ampullaria': 'Ampullaria: una lumaca grande con i tentacoli lunghi.',
-  snail:  'Parte dal livello scelto, mangia alghe e cibo e striscia lentamente in diagonale verso gli altri livelli.',
+  snail:  'Il livello segue l\'altezza del clic, mangia alghe e cibo e striscia lentamente in diagonale verso gli altri livelli.',
 };
 const ITEM_NAMES = { rock: 'Roccia', pebble: 'Ciottolo', cave: 'Grotta', ledge: 'Lastra', wood: 'Legno', float: 'Pistia', ribbon: 'Alga lunga', grass: 'Prato', fern: 'Felce', stem: 'Stelo', moss: 'Muschio', marimo: 'Marimo' };
 // strumenti che si dipingono trascinando (distanza px)
@@ -4433,6 +4490,7 @@ function selectTool(id) {
   $('#hint').textContent = HINTS[id] || '';
   fxCanvas.classList.toggle('grab', id === 'move');
   if (id !== 'move') { state.selected = null; refreshSelUI(); }
+  sizeVisibility();
 }
 
 function toolButton(t) {
@@ -4562,7 +4620,8 @@ function buildUI() {
   $('#size').addEventListener('input', e => {
     state.size = parseFloat(e.target.value);
     $('#sizeOut').textContent = state.size.toFixed(1) + 'x';
-    if (state.selected && !state.selected.type && state.tool === 'move') editSelected(snap => { snap.size = state.size; });
+    if (state.selected?.toy) window.toyScene.setSize(state.selected.toy, state.size);
+    else if (state.selected && !state.selected.type && state.tool === 'move') editSelected((snap, all) => { markFree(all, state.selected); snap.size = state.size; });
   });
 
   $('#btnReady').addEventListener('click', readyTank);
@@ -4603,8 +4662,21 @@ function togglePause() {
   say(state.paused ? 'In pausa (P per riprendere)' : 'Si riparte', 1500);
 }
 
+// la dimensione serve solo per arredo, piante e giochi
+function sizeVisibility() {
+  const s = state.selected;
+  $('.sizerow').hidden = s ? !!s.type : !(KINDS[state.tool] || state.tool.startsWith('toy-'));
+}
 function refreshSelUI() {
   const s = state.selected;
+  sizeVisibility();
+  if (s?.toy) {
+    $('#selRow').hidden = false; $('#size').disabled = false;
+    $('#selName').textContent = TOOLS.find(t => t.id === 'toy-' + s.toy.type).label;
+    $('#selInfo').textContent = '';
+    $('#size').value = s.toy.s || 1; $('#sizeOut').textContent = (s.toy.s || 1).toFixed(1) + 'x';
+    return;
+  }
   $('#selRow').hidden = !s;
   $('#size').disabled = !!(s && s.type);
   if (s) {
@@ -4710,13 +4782,28 @@ function restoreItems(list) {
   bulkItems = true;
   try {
     for (const d of list) {
-      const it = addItem(d.kind, d.layer, d.x, d.size, d.seed, KINDS[d.kind].freeY ? d.y : d.y - 2, d.patches);
+      const it = addItem(d.kind, d.layer, d.x, d.size, d.seed, d.y, d.patches);
       const o = it && (pool.get(d.kind + '|' + d.seed + '|' + d.layer) || []).shift();
       if (!o) continue;
       remap.set(o, it);
       if (o.size === it.size) for (const k of Object.keys(o)) if (k[0] === '_') it[k] = o[k];
     }
   } finally { bulkItems = false; }
+  // gli elementi segnati "free" si riappoggiano (prima i piu' bassi), gli altri non si muovono
+  const built = state.items.slice();
+  state.items.length = 0;
+  built.forEach((it, i) => {
+    if (list[i].free) return;
+    if (!KINDS[it.kind].floating) it.y = list[i].y;
+    state.items.push(it);
+  });
+  built.map((it, i) => i).filter(i => list[i].free).sort((a, b) => list[b].y - list[a].y).forEach(i => {
+    const it = built[i];
+    it.y = placeY(it.kind, it.layer, it.x, list[i].y - (KINDS[it.kind].freeY ? 0 : 2), it);
+    state.items.push(it);
+  });
+  state.items.length = 0;
+  state.items.push(...built);
   const to = o => remap.get(o) || o;
   for (const s of allAnimals()) {
     if (s.ref && remap.has(s.ref)) s.ref = to(s.ref);
@@ -4756,28 +4843,34 @@ function restoreAnimals(list, legacy) {
   }
 }
 function pushUndo(withAnimals = false) {
-  undoStack.push({ items: snapshot(), animals: withAnimals ? animalSnapshot() : null });
+  undoStack.push({ items: snapshot(), animals: withAnimals ? animalSnapshot() : null, toys: window.toyScene?.snapshot() });
   if (undoStack.length > 40) undoStack.shift();
 }
 function undo() {
   const e = undoStack.pop();
   if (!e) { say('Niente da annullare'); return; }
   restoreItems(e.items);
+  if (e.toys) window.toyScene.restore(e.toys);
   if (e.animals) restoreAnimals(e.animals, false);
   state.selected = null;
   refreshSelUI();
 }
 // modifica ricostruendo la scena
+// l'elemento modificato e cio' che gli sta sopra vanno ricalcolati
+function markFree(snap, root) {
+  for (const o of [root, ...collectPassengers(root).items]) snap[state.items.indexOf(o)].free = true;
+}
 function editSelected(fn) {
   const idx = state.items.indexOf(state.selected);
   if (idx < 0) return;
   const snap = snapshot();
-  fn(snap[idx]);
+  fn(snap[idx], snap);
   restoreItems(snap);
   state.selected = state.items[idx];
 }
 function deleteSelected() {
   const sel = state.selected;
+  if (sel?.toy) { pushUndo(); window.toyScene.remove(sel.toy); state.selected = null; refreshSelUI(); return; }
   if (sel && sel.type) {
     const list = ANIMALS[sel.type].list();
     list.splice(list.indexOf(sel), 1);
@@ -4789,6 +4882,7 @@ function deleteSelected() {
   if (idx < 0) return;
   pushUndo();
   const snap = snapshot();
+  markFree(snap, sel);
   snap.splice(idx, 1);
   restoreItems(snap);
   state.selected = null;
@@ -4922,6 +5016,14 @@ function hitCreature(x, y) {
   return best;
 }
 
+// colonne di sostegno di una lastra (stesse posizioni di paintLedge)
+function onPost(o, x, y) {
+  return o.kind === 'ledge' && y > o.y + o.bb && [-0.3, 0.3].some(sx => {
+    const cx = o.x + sx * o.w;
+    return Math.abs(x - cx) <= 30 && y <= groundY(o.layer, cx) + 8;
+  });
+}
+
 function hitItem(x, y) {
   for (const L of [...LAYERS].reverse()) {
     for (let i = state.items.length - 1; i >= 0; i--) {
@@ -4929,6 +5031,9 @@ function hitItem(x, y) {
       if (o.layer !== L) continue;
       if (Math.abs(x - o.x) <= o.hw + 6 && y >= o.y - o.bh - 6 && y <= o.y + o.bb) return o;
     }
+    // le colonne contano dopo gli oggetti dello stesso livello, che restano cliccabili
+    const post = state.items.findLast(o => o.layer === L && onPost(o, x, y));
+    if (post) return post;
   }
   return null;
 }
@@ -4949,11 +5054,11 @@ function collectPassengers(root) {
   return { items, creatures };
 }
 
-function findHost(x, y) {
+function findHost(x, y, layer = state.layer) {
   for (const pass of [0, 1]) {
     for (let i = state.items.length - 1; i >= 0; i--) {
       const o = state.items[i];
-      if (!o.grows || (pass === 0) !== (o.layer === state.layer)) continue;
+      if (!o.grows || (pass === 0) !== (o.layer === layer)) continue;
       const t = topAt(o, x - o.x);
       if (t === null) continue;
       if (y >= o.y + t - 26 && y <= o.y + 8) return { o, u: x - o.x };
@@ -4982,12 +5087,13 @@ function erase(x, y) {
 
 function applyTool(x, y) {
   const tool = state.tool;
+  if (tool.startsWith('toy-')) { pushUndo(); window.toyScene.add(tool.slice(4), x, y, state.size); return; }
   if (tool !== 'erase' && tool !== 'float') {
     const s = surfaceLayer(x, y, !SAND_ONLY.has(tool));
     const swims = tool.startsWith('fish-'), animal = swims || tool.startsWith('crit-') || ['shrimp', 'snail', 'axolotl', 'food'].includes(tool);
     // in piena acqua: animali a profondita' casuale, arredo sul fondo (le lastre sospese restano dov'erano)
     if (animal) setAutoLayer((!swims && s) || LAYERS[randomDepth()]);
-    else setAutoLayer(s || (tool === 'ledge' ? null : 'back'));
+    else setAutoLayer(itemLayer(tool, x, y));
   }
   if (tool === 'shrimp') { if (canAdd('shrimp')) addShrimp(x, Math.max(40, y), undefined, { depth: layerIndex(state.layer) }); }
   else if (tool === 'snail') { if (canAdd('snail')) addSnail(x, undefined, y, layerIndex(state.layer)); }
@@ -5005,7 +5111,7 @@ function applyTool(x, y) {
     if (host) addPatch(host.o, tool, host.u, 0.2);
     else if (tool === 'moss') addItem('moss', state.layer, x, state.size * rand(0.9, 1.1), undefined, y);
     else say('Clicca su una roccia, una grotta o una lastra');
-  } else addItem(tool, state.layer, x, state.size * rand(0.9, 1.1), undefined, y);
+  } else if (addItem(tool, state.layer, x, state.size * nextShape.k, nextShape.seed, y)) nextShape = newShape();
 }
 
 let pressed = false, lastPaint = null, activePointer = null;
@@ -5018,7 +5124,8 @@ function releaseHeld(c) {
 }
 function selectAt(x, y) {
   const c = hitCreature(x, y);
-  state.selected = c || hitItem(x, y);
+  const toy = !c && window.toyScene.hit(x, y);
+  state.selected = c || (toy ? { toy } : hitItem(x, y));
   refreshSelUI();
 }
 
@@ -5051,7 +5158,11 @@ fxCanvas.addEventListener('pointerdown', e => {
       const { items, creatures } = collectPassengers(o);
       o.dragging = true;
       for (const q of items) q.dragging = true;
-      state.drag = { type: 'item', obj: o, ox: o.x - p.x, oy: o.y - p.y, items, creatures };
+      // lastra: dalle colonne si sposta, dal piano si regola l'altezza
+      const part = o.kind !== 'ledge' ? null : onPost(o, p.x, p.y) ? 'post' : 'top';
+      const ground = groundY(o.layer, o.x);
+      state.drag = { type: 'item', obj: o, ox: o.x - p.x, oy: o.y - p.y, start: p, moved: false, items, creatures,
+        part, foot: ground, height: ground - o.y };
       fxCanvas.classList.add('grabbing');
     }
     return;
@@ -5072,18 +5183,32 @@ fxCanvas.addEventListener('pointermove', e => {
       const s = d.obj.type !== 'fish' && surfaceLayer(d.obj.x, d.obj.y, true);
       if (s) { d.obj.depth = d.obj.dTarget = layerIndex(s); setAutoLayer(s); }
     } else {
-      const o = d.obj, nx = clamp(p.x + d.ox, 20, W - 20);
-      const def = KINDS[o.kind], base = p.y + d.oy;
-      const s = !def.floating && (surfaceLayer(nx, base, !SAND_ONLY.has(o.kind)) || (def.freeY ? null : 'back'));
+      // un semplice clic (o un tremolio) non deve spostare nulla
+      if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) < 6) return;
+      d.moved = true;
+      const o = d.obj, nx = d.part === 'top' ? o.x : clamp(p.x + d.ox, 20, W - 20);
+      const def = KINDS[o.kind];
+      let base = p.y + d.oy;
+      let s = !def.floating && !def.freeY && (surfaceLayer(nx, base, !SAND_ONLY.has(o.kind), o.layer) || 'back');
+      if (d.part === 'post') {
+        // il piede segue il puntatore tra i livelli; l'altezza dal fondo resta quella di partenza
+        const foot = d.foot + p.y - d.start.y;
+        const gap = l => Math.abs(groundY(l, nx) - foot);
+        const best = LAYERS.reduce((a, b) => gap(b) < gap(a) ? b : a);
+        s = gap(o.layer) <= gap(best) + 5 ? o.layer : best;
+        base = groundY(s, nx) - d.height;
+      }
       if (s && s !== o.layer) {
         o.layer = s;
         for (const q of d.items) q.layer = s;
         for (const c of d.creatures) c.depth = c.dTarget = layerIndex(s);
         setAutoLayer(s);
       }
-      const ny = placeY(o.kind, o.layer, nx, p.y + d.oy - (KINDS[o.kind].freeY ? 0 : 30), o);
-      const dx = nx - o.x, dy = ny - o.y;
-      o.x = nx; o.y = ny;
+      // stesse regole del clic: le grotte non si compenetrano
+      const x = freeSpot({ kind: o.kind, layer: o.layer, hw: o.hw, bh: o.bh, x: nx }) ?? o.x;
+      const ny = placeY(o.kind, o.layer, x, base, o);
+      const dx = x - o.x, dy = ny - o.y;
+      o.x = x; o.y = ny;
       for (const q of d.items) { q.x += dx; q.y += dy; }
       for (const s of d.creatures) { s.x += dx; s.y += dy; }
     }
