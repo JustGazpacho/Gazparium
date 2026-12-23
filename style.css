@@ -350,9 +350,3 @@ body.wallpaper #lamps i { bottom: auto; top: 0; border-radius: 0; }
 .tank.dark #shade { opacity: 1; }
 .tank.dark #layer-fx { opacity: .55; }
 #layerSeg { display: none; }
-[hidden] { display: none !important; }
-#layerSeg { display: none; }
-.fold { border-bottom: 1px solid rgba(128,128,128,.3); }
-.fold summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
-.fold[open] { padding-bottom: 10px; }
-#btnUndo { margin: 6px 0; align-self: flex-start; }
