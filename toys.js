@@ -473,4 +473,4 @@ Object.assign(window.toyScene, {
 });
 addEventListener('pagehide', save);
 requestAnimationFrame(frame);
-})();
+})(); 

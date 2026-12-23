@@ -4,7 +4,7 @@ const CONFIG = {
 
   // maxScale: nitidezza; blurBack: sfoca il livello dietro (pesante)
   render: { maxScale: 1.5, blurBack: false },
-
+ 
   // tetti massimi di oggetti e animali
   limits: { items: 250, totalAnimals: 400 },
 

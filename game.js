@@ -5346,3 +5346,4 @@ requestAnimationFrame(frame);
 function syncLookUI() {
   for (const id of ['waterInt', 'sandLight', 'waterHex', 'sandHex']) document.getElementById(id).value = state[id];
 }
+ 
