@@ -11,12 +11,12 @@ glowLayer.id = 'layer-glow'; glowLayer.setAttribute('aria-hidden', 'true'); docu
 try { toys = JSON.parse(localStorage.getItem(KEY) || '[]').filter(t => DEF[t.type]); } catch (e) {}
 const layerOf = t => GROUND[t.type] ? mapLayerName(t.layer || GROUND[t.type].layer) : 'mid';
 function place(t, layer = layerOf(t)) {
-  const G = GROUND[t.type], k = G.size * depthK(layerIndex(layer)), x = t.x * W;
+  const G = GROUND[t.type], k = G.size * (t.s || 1) * depthK(layerIndex(layer)), x = t.x * W;
   // il punto piu' basso sotto la base: nessun bordo resta sospeso
   return { k, y: Math.max(...Array.from({ length: 13 }, (_, i) => groundY(layer, x + (i / 6 - 1) * G.half * 1.2 * k))) - k };
 }
 // posizione a schermo (in coordinate vasca) di un gioco
-const pos = t => GROUND[t.type] ? { x: t.x * W, ...place(t) } : { x: t.x * W, y: t.y * H + (t.dy || 0), k: 1 };
+const pos = t => GROUND[t.type] ? { x: t.x * W, ...place(t) } : { x: t.x * W, y: t.y * H + (t.dy || 0), k: t.s || 1 };
 // immersioni del sottomarino: casuali, mai a meno di 2 minuti l'una dall'altra
 const nextGap = () => 120 + Math.random() * 180;
 let nextDive = nextGap();
@@ -34,7 +34,7 @@ function dive(t, dt) {
     bubble(t.x * W + Math.random() * 130 - 70, t.y * H + t.dy - 28, 2 + Math.random() * 5);
   if (d.s > 27) { delete t.dive; t.dy = 0; }
 }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(toys.map(t => ({ type: t.type, x: t.x, y: t.y, layer: t.layer })))); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(window.toyScene.snapshot())); } catch (e) {} };
 const bubble = (x, y, r) => state.bubbles.push({ x, y, r, ph: Math.random() * 6, vy: 60 + Math.random() * 60 });
 
 function shape(g, color, pts) {
@@ -410,21 +410,24 @@ const hit = ([x, y]) => [...toys].reverse().find(t => {
   if (t.type === 'volcano') return state.tool === 'move' && dy > -130 && dy < 12 && Math.abs(dx) < 118 + dy * 0.6;
   return Math.hypot(dx, dy) < DEF[t.type].r;
 });
-let grab = 0;
+let grab = 0, grabX = 0;
 // ultime due pressioni: il doppio clic toglie un gioco solo se nessuna delle due l'ha mosso
 let presses = [];
 // fase di cattura: il trascinamento di un gioco non arriva agli strumenti
 tank.addEventListener('pointerdown', e => {
   const [x, y] = point(e);
-  drag = hit([x, y]);
+  // gli altri strumenti passano oltre i giochi, come per l'arredo
+  drag = state.tool === 'move' || state.tool === 'erase' ? hit([x, y]) : null;
   if (drag && state.tool === 'move') {
     const it = hitItem(x * W, y * H);
     if (hitCreature(x * W, y * H) || (it && PLANTS.has(it.kind) && layerIndex(it.layer) >= layerIndex(layerOf(drag)))) drag = null;
   }
-  if (drag && state.tool === 'erase') { toys.splice(toys.indexOf(drag), 1); drag = null; save(); e.stopPropagation(); return; }
+  if (drag && state.tool === 'erase') { pushUndo(); toys.splice(toys.indexOf(drag), 1); drag = null; save(); e.stopPropagation(); return; }
   presses = [...presses.slice(-1), { x: e.clientX, y: e.clientY, moved: false }];
   if (!drag) return;
+  state.selected = { toy: drag }; refreshSelUI();
   grab = pos(drag).y - y * H;
+  grabX = pos(drag).x - x * W;
   delete drag.dive; if (drag.dy) { drag.y += drag.dy / H; drag.dy = 0; }
   e.stopPropagation(); e.preventDefault(); tank.setPointerCapture(e.pointerId);
 }, true);
@@ -433,25 +436,41 @@ tank.addEventListener('pointermove', e => {
   e.stopPropagation();
   const p = presses.at(-1);
   if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4) p.moved = true;
+  if (!p.moved) return;
+  if (!p.saved) { pushUndo(); p.saved = true; }
   const [x, y] = point(e).map(v => Math.max(0.03, Math.min(0.97, v)));
-  drag.x = x;
-  if (!GROUND[drag.type]) { drag.y = y; return; }
+  // il gioco mantiene il punto in cui e' stato preso, senza saltare sotto il puntatore
+  const keep = v => Math.max(0.03, Math.min(0.97, v));
+  drag.x = keep(x + grabX / W);
+  if (!GROUND[drag.type]) { drag.y = keep(y + grab / H); return; }
   // su e giu' si passa da un livello all'altro, sempre appoggiati al fondo
   const gap = l => Math.abs(place(drag, l).y - (y * H + grab));
   drag.layer = LAYERS.reduce((a, b) => gap(b) < gap(a) ? b : a);
 }, true);
 for (const type of ['pointerup', 'pointercancel']) tank.addEventListener(type, () => { if (drag) save(); drag = null; }, true);
-tank.addEventListener('dblclick', e => {
-  const t = hit(point(e));
-  if (t && !presses.some(p => p.moved)) { e.stopPropagation(); toys.splice(toys.indexOf(t), 1); save(); }
-}, true);
-for (const b of document.querySelectorAll('[data-toy]')) {
-  b.addEventListener('click', () => {
-    const type = b.dataset.toy;
-    toys.push({ type, x: 0.2 + Math.random() * 0.6, y: DEF[type].y }); save();
-  });
+// stesse azioni di arredo e animali: piazza, anteprima, seleziona, ridimensiona, elimina, annulla
+function make(type, x, y, s) {
+  const t = { type, x: x / W, y: y / H, s };
+  if (GROUND[type]) {
+    const gap = l => Math.abs(place(t, l).y - y);
+    t.layer = LAYERS.reduce((a, b) => gap(b) < gap(a) ? b : a);
+  }
+  return t;
 }
-document.getElementById('btnClearToys').addEventListener('click', () => { toys = []; save(); });
+Object.assign(window.toyScene, {
+  add(type, x, y, s) { toys.push(make(type, x, y, s)); save(); },
+  preview(g, type, x, y, s, now) {
+    const t = make(type, x, y, s);
+    g.save(); g.globalAlpha = 0.5; drawToy(g, t, now, 'body'); if (type === 'hoop') drawToy(g, t, now, 'front'); g.restore();
+  },
+  hit: (x, y) => hit([x / W, y / H]),
+  remove(t) { toys = toys.filter(o => o !== t); save(); },
+  clear() { toys = []; save(); },
+  setSize(t, s) { t.s = s; save(); },
+  setLayer(t, l) { if (GROUND[t.type]) { t.layer = l; save(); } },
+  snapshot: () => toys.map(t => ({ type: t.type, x: t.x, y: t.y, s: t.s, layer: t.layer })),
+  restore(list) { toys = list.map(t => ({ ...t })); save(); },
+});
 addEventListener('pagehide', save);
 requestAnimationFrame(frame);
 })();
