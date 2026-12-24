@@ -3,8 +3,9 @@ const CONFIG = {
   tank: { width: Math.max(1400, Math.round(1000 * screen.width / screen.height)), height: 1000 },
 
   // maxScale: nitidezza; blurBack: sfoca il livello dietro (pesante)
-  render: { maxScale: 1.5, blurBack: false },
- 
+  //render: { maxScale: 1.5, blurBack: false, showFps: true }, //scommenta per riduzione peso
+  render: { maxScale: 1.5, blurBack: false, showFps: false, stillPlants: false },
+
   // tetti massimi di oggetti e animali
   limits: { items: 250, totalAnimals: 400 },
 
@@ -419,6 +420,6 @@ const CONFIG = {
 
   autosave: { everyMinutes: 1 },
 
-  bubbles: { enabled: true, x: 130, rate: 3.2 },
-  motes:   { count: 90 },
+  bubbles: { enabled: true, x: 130, rate: 1.2 },
+  motes:   { count: 40 },
 };

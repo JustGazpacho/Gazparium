@@ -35,7 +35,7 @@ function dive(t, dt) {
   if (d.s > 27) { delete t.dive; t.dy = 0; }
 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(window.toyScene.snapshot())); } catch (e) {} };
-const bubble = (x, y, r) => state.bubbles.push({ x, y, r, ph: Math.random() * 6, vy: 60 + Math.random() * 60 });
+const bubble = (x, y, r) => (r > 6 || Math.random() < 0.4) && state.bubbles.push({ x, y, r, ph: Math.random() * 6, vy: 60 + Math.random() * 60 });
 
 function shape(g, color, pts) {
   g.fillStyle = color; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
@@ -305,6 +305,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!state.paused) { clock += dt; toys.forEach(t => update(t, dt, now)); hoops(dt); }
+  syncSurfaces(now);
   paintGlow(now);
 }
 
@@ -351,7 +352,44 @@ function duneShadow(g, layer, x, base, hw) {
   }
   g.restore();
 }
+// superfici calpestabili su vulcano e sottomarino
+const surfs = new Map();
+const SHAPES = {
+  volcano: [[-122,7],[-96,-18],[-70,-47],[-47,-88],[-28,-119],[-7,-126],[8,-126],[28,-119],[47,-88],[70,-47],[96,-18],[122,7]],
+  sub: [[-117,0],[-60,-20],[-44,-30],[24,-30],[31,-22],[105,-19],[122,0]],
+};
+function syncSurfaces(now) {
+  for (const t of toys) {
+    if (!SHAPES[t.type]) continue;
+    const at = pos(t), layer = layerOf(t), dir = t.type === 'sub' ? t.dir || 1 : 1;
+    const y = at.y + (t.type === 'sub' ? Math.sin(now / 900) * 6 : 0);
+    let o = surfs.get(t);
+    if (!o) surfs.set(t, o = { walk: true, solid: t.type === 'volcano', patches: [], alive: true, x: at.x, y });
+    const dx = at.x - o.x, dy = y - o.y, key = at.k + '|' + dir;
+    if (o.key !== key) { o.key = key; o.p = profileFromPoly(SHAPES[t.type].map(([px, py]) => [px * dir * at.k, py * at.k])); }
+    Object.assign(o, { x: at.x, y, layer });
+    // vulcano pieno: anche chi e' fermo dentro la sagoma viene portato sopra
+    if (o.solid) for (const k of ['shrimps', 'snails', 'critters', 'axolotls']) for (const s of state[k]) {
+      if (s.ref === o || s.cave || ['swim', 'sink', 'drop', 'held'].includes(s.state) || animalLayer(s) !== layer) continue;
+      const top = topAt(o, s.x - o.x);
+      if (top !== null && s.y > o.y + top + 2) s.ref = o;
+    }
+    // chi ci sta sopra si muove insieme al gioco
+    for (const s of allAnimals()) if (s.ref === o) {
+      if (LAYERS[Math.round(s.depth)] !== layer) {
+        s.ref = null;
+        if (s.type === 'critter') { s.state = 'drop'; s.vy = 0; } else if (s.type === 'snail') landCreature(s); else fall(s);
+      } else { s.x += dx; s.y += dy; }
+    }
+  }
+  for (const [t, o] of surfs) if (!toys.includes(t)) {
+    surfs.delete(t);
+    o.alive = false;  // chi ci stava sopra scende, ogni specie a modo suo
+  }
+}
+
 window.toyScene = {
+  surfaces: () => [...surfs.values()],
   under(g, layer, now) {
     for (const t of toys) {
       if (layerOf(t) !== layer) continue;
@@ -407,7 +445,7 @@ const hit = ([x, y]) => [...toys].reverse().find(t => {
   const p = pos(t), dx = (x * W - p.x) / p.k, dy = (y * H - p.y) / p.k;
   if (t.type === 'chest') return Math.abs(dx) < 55 && dy > -80 && dy < 14;
   // il vulcano e' grande: si prende solo con "Sposta", per non bloccare gli altri strumenti
-  if (t.type === 'volcano') return state.tool === 'move' && dy > -130 && dy < 12 && Math.abs(dx) < 118 + dy * 0.6;
+  if (t.type === 'volcano') return (state.tool === 'move' || state.tool === 'erase') && dy > -130 && dy < 12 && Math.abs(dx) < 118 + dy * 0.6;
   return Math.hypot(dx, dy) < DEF[t.type].r;
 });
 let grab = 0, grabX = 0;
@@ -422,6 +460,8 @@ tank.addEventListener('pointerdown', e => {
     const it = hitItem(x * W, y * H);
     if (hitCreature(x * W, y * H) || (it && PLANTS.has(it.kind) && layerIndex(it.layer) >= layerIndex(layerOf(drag)))) drag = null;
   }
+  // la gomma toglie prima l'animale o la pianta che sta sopra il gioco
+  if (drag && state.tool === 'erase' && (hitCreature(x * W, y * H) || PLANTS.has(hitItem(x * W, y * H)?.kind))) drag = null;
   if (drag && state.tool === 'erase') { pushUndo(); toys.splice(toys.indexOf(drag), 1); drag = null; save(); e.stopPropagation(); return; }
   presses = [...presses.slice(-1), { x: e.clientX, y: e.clientY, moved: false }];
   if (!drag) return;
@@ -473,4 +513,4 @@ Object.assign(window.toyScene, {
 });
 addEventListener('pagehide', save);
 requestAnimationFrame(frame);
-})(); 
+})();

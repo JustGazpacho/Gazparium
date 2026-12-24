@@ -258,7 +258,15 @@ function fitTank() {
   rebuildSand();
 }
 let resizeTimer;
-const refit = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(fitTank, 100); };
+// ridimensionare i canvas li svuota: si ridisegna subito, senza fotogrammi vuoti
+function refitNow() {
+  fitTank();
+  const now = performance.now();
+  drawWater(now);
+  for (const L of LAYERS) renderLayer(L, now);
+  renderFx(now);
+}
+const refit = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(refitNow, 100); };
 window.addEventListener('resize', refit);
 new ResizeObserver(refit).observe(document.getElementById('stage'));
 
@@ -420,12 +428,13 @@ function topAt(o, lx) {
 }
 
 // superfici calpestabili in x
+const walkables = () => state.items.concat(window.toyScene?.surfaces() ?? []);
 function surfaceList(x, lane, depth) {
   const list = [{ y: groundAt(x, depth) + lane, ref: null }];
   const r = Math.round(depth);
   if (Math.abs(depth - r) > 0.15) return list;
   const layer = LAYERS[clamp(r, 0, TOP)];
-  for (const o of state.items) {
+  for (const o of walkables()) {
     if (!o.walk || o.layer !== layer) continue;
     const t = topAt(o, x - o.x);
     if (t !== null) list.push({ y: o.y + t + 1, ref: o });
@@ -1305,7 +1314,7 @@ function paintWood(g, it) {
 }
 
 function blade(g, o, t) {
-  const N = Math.max(6, Math.round(14 * QUALITY)), Ls = [], Rs = [];
+  const N = Math.max(6, Math.round(9 * QUALITY)), Ls = [], Rs = [];
   for (let i = 0; i <= N; i++) {
     const u = i / N;
     const sway = (Math.sin(t * 0.0013 + o.phase + u * 2.0) + 0.5 * Math.sin(t * 0.0007 + o.phase * 1.7)) * o.amp * u * u;
@@ -1333,11 +1342,11 @@ function blade(g, o, t) {
 }
 
 function drawRibbon(g, it, t) {
-  const P = CONFIG.plants.ribbon, r = rng(it.seed), n = 7 + Math.floor(r() * 6);
+  const P = CONFIG.plants.ribbon, r = rng(it.seed), n = 5 + Math.floor(r() * 4);
   for (let i = 0; i < n; i++) {
     const h = (P.height[0] + r() * (P.height[1] - P.height[0])) * it.size;
     blade(g, {
-      x: (r() - 0.5) * 34 * it.size, h, w: (5 + r() * 4) * Math.sqrt(it.size),
+      x: (r() - 0.5) * 34 * it.size, h, w: (7 + r() * 5) * Math.sqrt(it.size),
       bend: (r() - 0.5) * 0.5, phase: r() * 6.28 + it.x * 0.01, amp: 8 + h * 0.06,
       col: tint(P.colors[Math.floor(r() * P.colors.length)], it.layer), rib: 'rgba(255,255,255,0.16)',
     }, t);
@@ -1371,8 +1380,9 @@ function bury(g, layer, x, y, hw, depth, follow) {
   g.restore();
 }
 
-function drawGrass(g, it, t) {
-  const P = CONFIG.plants.grass, r = rng(it.seed), n = 18 + Math.floor(r() * 9);
+// il ciuffo si disegna una volta sola; l'ondeggio e' un'inclinazione dell'immagine
+function paintGrass(g, it) {
+  const P = CONFIG.plants.grass, r = rng(it.seed), n = 11 + Math.floor(r() * 5);
   // ogni ciuffo ha la sua altezza, cosi' una fila non diventa una striscia uniforme
   const vigor = 0.5 + r() * 0.65;
   for (let i = 0; i < n; i++) {
@@ -1381,23 +1391,32 @@ function drawGrass(g, it, t) {
     const col = P.colors[Math.floor(r() * P.colors.length)];
     g.save(); g.translate(u * 36 * it.size, r() * 7 - 2);
     blade(g, {
-      x: 0, h, w: 2.2,
+      x: 0, h, w: 3.4,
       bend: u * 0.7 + (r() - 0.5) * 0.5, phase: r() * 6.28 + it.x * 0.02, amp: 3 + h * 0.08,
       col: tint(col, it.layer),
-    }, t);
+    }, 0);
     g.restore();
   }
+}
+
+function drawGrass(g, it, t) {
+  const k = it.size;
+  const s = sprite(it, 'grass', () => [-62 * k, -75 * k, 62 * k, 10], p => paintGrass(p, it), it.seed + ',' + k + ',' + Math.round(it.x));
+  g.save();
+
+  drawSprite(g, s);
+  g.restore();
 }
 
 function drawFern(g, it, t) {
   const P = CONFIG.plants.fern, r = rng(it.seed);
   g.fillStyle = tint('#5a4330', it.layer);
   g.beginPath(); g.ellipse(0, -1, 9 * it.size, 4, 0, 0, TAU); g.fill();
-  const n = 6 + Math.floor(r() * 4);
+  const n = 4 + Math.floor(r() * 3);
   for (let i = 0; i < n; i++) {
     const h = (P.height[0] + r() * (P.height[1] - P.height[0])) * it.size;
     blade(g, {
-      x: (r() - 0.5) * 14 * it.size, h, w: (14 + r() * 7) * Math.sqrt(it.size), shape: 'leaf',
+      x: (r() - 0.5) * 14 * it.size, h, w: (19 + r() * 8) * Math.sqrt(it.size), shape: 'leaf',
       bend: (r() - 0.5) * 1.1, phase: r() * 6.28 + it.x * 0.01, amp: 4 + h * 0.05,
       col: tint(P.colors[Math.floor(r() * P.colors.length)], it.layer), rib: 'rgba(255,255,255,0.18)',
     }, t);
@@ -1412,7 +1431,7 @@ function drawStem(g, it, t) {
     const bx = (r() - 0.5) * 40 * it.size;
     const h = (P.height[0] + r() * (P.height[1] - P.height[0])) * it.size;
     const bend = (r() - 0.5) * 0.5, phase = r() * 6.28 + it.x * 0.01, amp = 6 + h * 0.05;
-    const N = Math.max(6, Math.floor(h / 10)), pts = [];
+    const N = Math.max(6, Math.floor(h / 16)), pts = [];
     for (let j = 0; j <= N; j++) {
       const u = j / N;
       const sway = (Math.sin(t * 0.0013 + phase + u * 2.0) + 0.5 * Math.sin(t * 0.0007 + phase * 1.7)) * amp * u * u;
@@ -1427,7 +1446,7 @@ function drawStem(g, it, t) {
     for (let j = 1; j <= N; j++) {
       const u = j / N, p = pts[j], q = pts[j - 1];
       const tang = Math.atan2(p[1] - q[1], p[0] - q[0]);
-      const len = (10 - 5 * u) * Math.sqrt(it.size), wid = 3.4 - 1.2 * u;
+      const len = (14 - 6 * u) * Math.sqrt(it.size), wid = 4.6 - 1.6 * u;
       const bk = buckets[Math.min(5, Math.floor(u * 6))];
       for (const side of [-1, 1]) {
         const a = tang + side * 1.0, ex = p[0] + Math.cos(a) * len * 0.5, ey = p[1] + Math.sin(a) * len * 0.5;
@@ -1441,7 +1460,7 @@ function drawStem(g, it, t) {
 
 function drawMoss(g, it, t) {
   const P = CONFIG.plants.moss, r = rng(it.seed);
-  mossBlob(g, r, 24 * it.size, 13 * it.size, Math.floor(55 + 40 * it.size), tint(P.colors[0], it.layer), tint(P.colors[P.colors.length - 1], it.layer), t);
+  mossBlob(g, r, 24 * it.size, 13 * it.size, Math.floor(28 + 20 * it.size), tint(P.colors[0], it.layer), tint(P.colors[P.colors.length - 1], it.layer), t);
 }
 
 function mossBlob(g, r, rx, ry, n, dark, light, t) {
@@ -1450,7 +1469,7 @@ function mossBlob(g, r, rx, ry, n, dark, light, t) {
     const px = Math.cos(a) * rx * d + Math.sin(t * 0.001 + i) * 0.6, py = -Math.sin(a) * ry * d;
     g.fillStyle = mix(dark, light, (1 - d) * 0.9 + r() * 0.1);
     g.beginPath();
-    g.arc(px, py, 3 + r() * 3.5, 0, TAU);
+    g.arc(px, py, 4.2 + r() * 4, 0, TAU);
     g.fill();
   }
 }
@@ -1467,7 +1486,7 @@ function drawMarimo(g, it) {
   g.fillStyle = grad;
   g.beginPath(); g.arc(0, cy, rad, 0, TAU); g.fill();
   g.lineWidth = 1;
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 24; i++) {
     const a = r() * TAU, l = 2 + r() * 2.5;
     g.strokeStyle = mix(dark, light, r());
     g.beginPath();
@@ -1485,7 +1504,7 @@ function drawFloat(g, it, t) {
   g.lineWidth = 0.9;
   g.globalAlpha = 0.55;
   g.strokeStyle = tint('#d6e2c0', it.layer);
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 7; i++) {
     const rx = (r() - 0.5) * 70 * s, len = (45 + r() * 120) * s;
     const sw = Math.sin(t * 0.0011 + i) * 6 * (len / 100);
     g.beginPath();
@@ -1556,7 +1575,7 @@ function drawPatches(g, it, t) {
     if (jolt > 0) g.scale(1 + 0.07 * jolt, 1 - 0.16 * jolt);
     if (p.kind === 'moss') {
       const C = CONFIG.plants.moss.colors;
-      mossBlob(g, r, 10 + 26 * p.size, (5 + 14 * p.size) * (1 - 0.15 * hurt), Math.floor(12 + 60 * p.size), fade(tint(C[0], it.layer)), fade(tint(C[C.length - 1], it.layer)), t);
+      mossBlob(g, r, 10 + 26 * p.size, (5 + 14 * p.size) * (1 - 0.15 * hurt), Math.floor(8 + 30 * p.size), fade(tint(C[0], it.layer)), fade(tint(C[C.length - 1], it.layer)), t);
     } else {
       const C = CONFIG.algae.colors, n = Math.floor(6 + 24 * p.size), spread = 8 + 28 * p.size;
       g.lineWidth = 1.1;
@@ -1625,7 +1644,7 @@ const PLANTS = new Set(['ribbon', 'stem', 'grass', 'fern', 'moss', 'marimo', 'fl
 function drawPlants(g, layer, now) {
   for (const it of state.items) {
     if (it.layer !== layer || !PLANTS.has(it.kind)) continue;
-    g.save(); g.translate(it.x, it.y); KINDS[it.kind].draw(g, it, now); g.restore();
+    g.save(); g.translate(it.x, it.y); KINDS[it.kind].draw(g, it, CONFIG.render.stillPlants ? 0 : now); g.restore();
   }
 }
 // il livello segue l'altezza del puntatore: appoggio su un oggetto, altrimenti la fascia di sabbia.
@@ -1646,13 +1665,50 @@ function setAutoLayer(name) {
   if (name && name !== state.layer) { state.layer = name; syncLayerUI(name); }
 }
 
+// l'oggetto, la sabbia che ne copre il piede e l'ombra
+function drawOnSand(g, layer, it, now) {
+  const def = KINDS[it.kind];
+  // solo chi tocca il fondale (non chi galleggia o sta sopra una roccia)
+  const onSand = !def.floating && Math.abs(it.y - groundY(layer, it.x)) < 16;
+  const plant = PLANTS.has(it.kind), foot = plant ? Math.min(it.hw, 30 * it.size) : it.hw;
+  g.save();
+  g.translate(it.x, it.y);
+  def.draw(g, it, now);
+  g.restore();
+  if (onSand) {
+    const depth = plant ? 5 : 9;
+    bury(g, layer, it.x, it.y, foot, depth);
+    // l'ombra va dopo la sabbia e sulla linea di contatto, altrimenti ne resta coperta
+    contactShadow(g, it.x, it.y - depth * 0.55, foot);
+  }
+}
+
+// piante ferme: tutte quelle di un livello in un'unica immagine, rifatta solo se cambia qualcosa
+const plantCache = {};
+function drawStillPlants(g, layer, here) {
+  const plants = here.filter(it => PLANTS.has(it.kind));
+  if (!plants.length) return;
+  const sand = sandCache[layer];
+  const key = [RS, W, H, waterSig(), ...plants.map(it => [it.kind, it.x, it.y, it.size, it.seed].join())].join('|');
+  let c = plantCache[layer];
+  if (!c || c.key !== key || c.sand !== sand) {
+    const cv = c?.cv ?? document.createElement('canvas');
+    cv.width = Math.round(W * RS); cv.height = Math.round(H * RS);
+    const p = cv.getContext('2d');
+    p.setTransform(RS, 0, 0, RS, 0, 0);
+    for (const it of plants) drawOnSand(p, layer, it, 0);
+    c = plantCache[layer] = { cv, key, sand };
+  }
+  g.drawImage(c.cv, 0, 0, W, H);
+}
+
 // sabbia e oggetti; chi e' in grotta va tra retro e ombra
 function renderLayer(layer, now) {
   const g = ctxs[layer];
   g.setTransform(RS, 0, 0, RS, 0, 0);
   g.clearRect(0, 0, W, H);
   g.drawImage(sandCache[layer], 0, 0, W, H);
-  const toys = window.toyScene;
+  const toys = window.toyScene, still = CONFIG.render.stillPlants;
   // prima arredo, poi giochi, poi piante: le piante stanno davanti ai giochi
   const here = state.items.filter(it => it.layer === layer).sort((a, b) => PLANTS.has(a.kind) - PLANTS.has(b.kind));
   let toysDone = false;
@@ -1665,21 +1721,10 @@ function renderLayer(layer, now) {
       for (const s of allAnimals()) if (s.cave === it) ANIMALS[s.type].draw(g, s, now);
       if (def.drawShade) def.drawShade(g, it, now);
     }
-    // solo chi tocca il fondale (non chi galleggia o sta sopra una roccia)
-    const onSand = !def.floating && Math.abs(it.y - groundY(layer, it.x)) < 16;
-    const plant = PLANTS.has(it.kind), foot = plant ? Math.min(it.hw, 30 * it.size) : it.hw;
-    g.save();
-    g.translate(it.x, it.y);
-    def.draw(g, it, now);
-    g.restore();
-    if (onSand) {
-      const depth = plant ? 5 : 9;
-      bury(g, layer, it.x, it.y, foot, depth);
-      // l'ombra va dopo la sabbia e sulla linea di contatto, altrimenti ne resta coperta
-      contactShadow(g, it.x, it.y - depth * 0.55, foot);
-    }
+    if (!(still && PLANTS.has(it.kind))) drawOnSand(g, layer, it, now);
   }
   toysUnder();
+  if (still) drawStillPlants(g, layer, here);
   drawAnimals(g, layer, now); toys?.over(g, layer, now); drawFoods(g, layerIndex(layer));
 }
 
@@ -1752,6 +1797,12 @@ function surfY(s, x) {
   return groundAt(x, s.depth) + s.lane;
 }
 
+// avvicina i piedi all'appoggio; sul vulcano sale piano, senza salti
+function easeY(s, ty, k, dt) {
+  const step = (ty - s.y) * Math.min(1, dt * k), max = s.ref?.solid ? 50 * dt : Infinity;
+  s.y += clamp(step, -max, max);
+}
+
 // in grotta si entra solo passando dal centro
 function caveUpdate(s, oldX) {
   if (s.cave) {
@@ -1776,10 +1827,20 @@ function walkStep(s, dx) {
     return 'ok';
   }
 
+  // il vulcano non si attraversa: chi cammina sul suo livello ci sale sempre
+  for (const o of window.toyScene?.surfaces() ?? []) {
+    if (o === s.ref || Math.abs(s.depth - Math.round(s.depth)) >= 0.15 || o.layer !== animalLayer(s)) continue;
+    const t = topAt(o, nx - o.x), cur = surfY(s, ox);
+    if (t === null || cur === null) continue;
+    const d = o.y + t + 1 - cur;
+    // il sottomarino e' sospeso: solo se e' a portata di zampa, altrimenti si passa sotto
+    if (d < 0 && (o.solid || d >= -40)) { s.ref = o; s.x = nx; return 'ok'; }
+  }
+
   if (!s.ref) {
     if (s.climbCd <= 0 && Math.abs(s.depth - Math.round(s.depth)) < 0.15) {
       const cur = groundAt(ox, s.depth) + s.lane, layer = animalLayer(s);
-      for (const o of state.items) {
+      for (const o of walkables()) {
         if (!o.walk || o.layer !== layer) continue;
         const t = topAt(o, nx - o.x);
         if (t === null) continue;
@@ -1971,7 +2032,7 @@ function startSwim(s, layerIdx) {
   if (layerIdx === undefined) layerIdx = Math.random() < 0.22 ? pickAdjacentDepth(s.depth) : Math.round(s.depth);
   s.dTarget = layerIdx;
   const layer = LAYERS[layerIdx];
-  const plats = state.items.filter(o => o.walk && o.layer === layer);
+  const plats = walkables().filter(o => o.walk && o.layer === layer);
   if (plats.length && Math.random() < 0.55) {
     const o = pick(plats), lx = o.p.x0 + rand(0.2, 0.8) * o.p.step * (o.p.ys.length - 1), t = topAt(o, lx);
     if (t !== null) { s.tx = o.x + lx; s.ty = o.y + t - rand(25, 50); return; }
@@ -2130,7 +2191,7 @@ function updateShrimp(s, dt) {
     const ty = surfY(s, s.x);
     if (ty === null) fall(s);
     else {
-      s.y += (ty - s.y) * Math.min(1, dt * 12);
+      easeY(s, ty, 12, dt);
       const a = surfY(s, s.x - 8), b = surfY(s, s.x + 8);
       tilt = a !== null && b !== null ? Math.atan2(b - a, 16) * 0.8 : 0;
     }
@@ -2431,7 +2492,7 @@ function updateSnail(s, dt) {
   const ty = surfY(s, s.x);
   if (ty === null) { s.ref = null; landCreature(s); }
   else {
-    s.y += (ty - s.y) * Math.min(1, dt * 10);
+    easeY(s, ty, 10, dt);
     const a = surfY(s, s.x - 8), b = surfY(s, s.x + 8);
     s.tilt += ((a !== null && b !== null ? Math.atan2(b - a, 16) * 0.8 : 0) - s.tilt) * Math.min(1, dt * 8);
   }
@@ -3141,7 +3202,7 @@ function updateAxolotl(s, dt) {
     const ty = surfY(s, s.x);
     if (ty === null) fall(s);
     else {
-      s.y += (ty - s.y) * Math.min(1, dt * 10);
+      easeY(s, ty, 10, dt);
       const a = surfY(s, s.x - 14), b = surfY(s, s.x + 14);
       tilt = a !== null && b !== null ? Math.atan2(b - a, 28) * 0.8 : 0;
     }
@@ -3387,7 +3448,7 @@ function updateCritter(s, dt) {
   const ty = surfY(s, s.x);
   if (ty === null) { s.ref = null; s.state = 'drop'; }
   else {
-    s.y += (ty - s.y) * Math.min(1, dt * 10);
+    easeY(s, ty, 10, dt);
     const a = surfY(s, s.x - 8), b = surfY(s, s.x + 8);
     s.tilt += ((a !== null && b !== null ? Math.atan2(b - a, 16) * 0.8 : 0) - s.tilt) * Math.min(1, dt * 8);
   }
@@ -5299,7 +5360,20 @@ function simulate(dt) {
   for (const s of allAnimals()) if (s.state === 'held' && !(state.drag && state.drag.obj === s)) releaseHeld(s);
 }
 
-let last = performance.now(), slowFrames = 0, errorCount = 0, lastQualityDrop = 0;
+let last = performance.now(), errorCount = 0;
+// contatore FPS in basso a sinistra: si abilita con render.showFps in config.js
+let fpsBox, fpsFrames = 0, fpsSince = 0;
+function countFps(now) {
+  if (!fpsBox) {
+    fpsBox = document.body.appendChild(document.createElement('div'));
+    fpsBox.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;padding:2px 8px;background:#000a;color:#fff;font:13px monospace';
+    fpsSince = now;
+  }
+  fpsFrames++;
+  if (now - fpsSince < 1000) return;
+  fpsBox.textContent = Math.round(fpsFrames * 1000 / (now - fpsSince)) + ' FPS';
+  fpsFrames = 0; fpsSince = now;
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = now - last;
@@ -5320,13 +5394,7 @@ function frame(now) {
     console.error('Errore nel frame', e);
     if (++errorCount === 3) say('Errore interno: se la vasca si comporta in modo strano ricarica la pagina (il salvataggio e\' al sicuro).', 8000);
   }
-  // sotto ~25 fps per un po': riduce la qualita'
-  slowFrames = raw > 40 && raw < 500 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-  if (slowFrames > 90 && QUALITY > 0.55 && now - lastQualityDrop > 4000) {
-    QUALITY = Math.max(0.55, QUALITY - 0.15); lastQualityDrop = now; slowFrames = 0;
-    fitTank();
-    say('Vasca rallentata: ho abbassato un po\' la qualita\' grafica', 3000);
-  }
+  if (CONFIG.render.showFps) countFps(now);
 }
 
 buildUI();
@@ -5346,4 +5414,3 @@ requestAnimationFrame(frame);
 function syncLookUI() {
   for (const id of ['waterInt', 'sandLight', 'waterHex', 'sandHex']) document.getElementById(id).value = state[id];
 }
- 
