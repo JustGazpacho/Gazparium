@@ -2,9 +2,11 @@
 Small acquarium, nothing crazy
 
 
-## HOW TO USE
--> click <code>, download zip, extract and dounleclick on index.html
--> pretty much that's it, have fun
+## HOW TO DOWNLOAD
+-> click <code>, download zip, extract
+
+## HOW TO RUN
+-> doubleclick on avvia.bat to run it, to cloe, doubleclick again.
 
 lights on
 <img width="1920" height="1200" alt="luce" src="https://github.com/user-attachments/assets/68f3d0fb-d48a-4031-9cf4-e7171abd3496" />
