@@ -343,9 +343,7 @@ body.wallpaper .layerbar { display: none; }
 body.wallpaper #lamps i { bottom: auto; top: 0; border-radius: 0; }
 .tank { overflow: visible; }
 
-/* a luci spente si scurisce tutto tranne il livello luminoso dei giochi */
 #layer-glow { z-index: 1; }
-/* buio: un solo velo, le luci dei giochi stanno sopra */
 #shade { position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: rgba(2, 8, 16, .62); opacity: 0; transition: opacity .6s; pointer-events: none; }
 .tank.dark #shade { opacity: 1; }
 .tank.dark #layer-fx { opacity: .55; }
