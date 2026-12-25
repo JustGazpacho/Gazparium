@@ -2,21 +2,16 @@ const CONFIG = {
 
   tank: { width: Math.max(1400, Math.round(1000 * screen.width / screen.height)), height: 1000 },
 
-  // maxScale: nitidezza; blurBack: sfoca il livello dietro (pesante)
-  //render: { maxScale: 1.5, blurBack: false, showFps: true }, //scommenta per riduzione peso
   render: { maxScale: 1.5, blurBack: false, showFps: false, stillPlants: false },
 
-  // tetti massimi di oggetti e animali
   limits: { items: 250, totalAnimals: 400 },
 
-  // lifespan in secondi [min,max]; crowding: meno nascite se affollato
   mortality: {
     enabled: true,
     crowding: true,
     lifespan: { shrimp: [1500, 2400], fish: [2400, 3600], snail: [2400, 3600], critter: [2400, 3600], axolotl: [6000, 9000] },
   },
 
-  // scaleStep: rimpicciolimento per livello; swimRate: livelli/s
   depth: { scaleStep: 0.2, swimRate: 0.7 },
 
   water: {
@@ -31,7 +26,6 @@ const CONFIG = {
     },
   },
 
-  // haze: quanto il livello si fonde con l'acqua
   sand: {
     default: 'chiara',
     presets: {
@@ -80,7 +74,6 @@ const CONFIG = {
     float:  { colors: ['#8fcf6a', '#b4e08a'] },
   },
 
-  // sotto grazeAbove non viene brucata; minSize = ciuffo che ricresce
   moss:  { growSecs: 260, spreadPerSec: 0.012, maxPerItem: 9,
            minSize: 0.3, grazeAbove: 0.55, eatRate: 0.03, recoverSecs: 14 },
   algae: {
@@ -93,7 +86,6 @@ const CONFIG = {
   },
   crumbs: { enabled: true, max: 160 },
 
-  // tempi in secondi, velocita' in px/s
   shrimp: {
     initial: 6,
     max: 150,
@@ -108,7 +100,6 @@ const CONFIG = {
     eggTime: 50,
     breedChancePerSec: 0.006,
     mutation: 0.18,
-    // from = varieta' di origine; aggiungere nuove solo in fondo
     morphs: [
       { id: 'wt', name: 'Selvatico bruno', body: '#9a6a52', light: '#d8b49a', dark: '#4e3022', alpha: 0.62, weight: 2, from: [], mark: 'wild', mk: '#3a2418' },
       { id: 'wtDark', name: 'Selvatico striato', body: '#4a3a2a', light: '#a8926c', dark: '#1d150e', alpha: 0.75, weight: 1, from: [], mark: 'wild', mk: '#d8c49a' },
