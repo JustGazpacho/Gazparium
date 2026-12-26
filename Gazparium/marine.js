@@ -833,40 +833,77 @@ Rondine di mare,Cheilopogon heterurus,f,246,8ac,eee,0,.9
 Remora,Remora remora,k,333,556,889,0,1`.split('\n').map(r=>r.split(','));
 const PLUVIALI=[['Arapaima','Arapaima gigas','l','354','687','c98',4,2.5,{aria:1}],['Arowana argentata','Osteoglossum bicirrhosum','l','687','bcb','eed',2,2,{salta:1}],['Razza di fiume','Potamotrygon motoro','r','432','765','ba8',2,1.6,{sabbia:1}]];
 const oltre=[];
-const FORME={t:[25,11,10,13,9,.2,8],s:[30,8,7,0,0,0,12],h:[30,8,7,0,0,0,12],b:[27,8,7,13,9,.2,9],v:[27,8,7,13,9,.2,22],d:[24,15,10,12,10,.3,6],l:[30,6,5,9,8,.4,5],o:[22,11,10,11,10,.2,6],u:[18,21,21,0,0,0,22],f:[22,6,6,11,11,.3,5],k:[24,5,5,7,7,.6,3]};
-function oceanico(sp,s,P){const[,,f,bk,md,bl,pat]=sp,back='#'+bk,mid='#'+md,belly='#'+bl,w=S(T*(f==='s'||f==='h'?3.5:5))*2;
- const punti=(n,c,x,y,a,b,r)=>{for(let i=0;i<n;i++)dot(x+(i*37%101)/101*a,y+(i*53%97)/97*b,r,c)};
- if(f==='m'){const a=S(T*1.6)*9;taper([-18,0],[-28,1],[-36,w],[-44,w*2],3,.6,back);
-  shape(`M16 -4Q4 -8 -2 ${-28-a}Q-12 -10 -20 0Q-12 8 0 8Q12 7 16 2Z`,lg(20,back,mid,back));shape(`M10 1Q2 4 -6 ${24+a}Q-12 8 -20 0Z`,mid);
-  g.save();g.translate(-3,-8);ov(0,0,7,3,belly,-.5,0);pat&&punti(14,belly,-10,-8,22,12,1);g.restore();shape('M14 -5l9 -3 -4 6Z',back);shape('M15 2l9 3 -8 1Z',mid);eye(13,-2,1.6);return}
- if(f==='r'){taper([-16,1],[-28,2],[-36,w],[-48,w*2],3,.6,mid);const c=`M22 1C14 -8 4 ${-12-w} -6 ${-10-w}C-14 -8 -18 -2 -18 2C-16 8 -8 ${12+w} 2 ${10+w}C10 9 18 6 22 1Z`;shape(c,lg(12,back,mid,belly));
-  g.save();g.clip(new Path2D(c));if(pat)for(let i=0;i<13;i++){const x=-13+i*29%31,y=-7+i*11%15;ov(x,y,2.4,1.9,belly,0,0);ov(x,y,1.2,1,mid,0,0)}g.restore();eye(13,-4,1.8);eye(13,3,1.8);
+/* per forma: mezza lunghezza, dorso, ventre, altezza peduncolo, apertura coda */
+const FORME={t:[25,10,10,1.6,13],s:[29,7,7,1.8,13],h:[29,7,7,1.8,13],b:[25,7,6,1.6,13],v:[25,7,6,1.6,13],d:[23,13,9,2,11],l:[30,4.6,4.6,1.8,8],o:[23,9.5,8.5,1.8,11],f:[22,5,5,2,11],k:[26,4,4,2,7]};
+function oceanico(sp,s,P){const[n,,f,bk,md,bl,pat]=sp,back='#'+bk,mid='#'+md,belly='#'+bl,w=S(T*(f==='s'||f==='h'?3.5:5))*2,is=(...x)=>x.some(v=>n.includes(v));
+ const punti=(q,c,x,y,a,b,r)=>{for(let i=0;i<q;i++)dot(x+(i*37%101)/101*a,y+(i*53%97)/97*b,r,c)};
+ const al=(d,c=mid,r,base)=>aletta(d,c,'rgba(0,0,0,.35)',.5,r,base);
+ if(f==='m'){const a=S(T*1.6)*9,aq=0;taper([-16,0],[-28,1],[-36,w],[-48,w*2],2,.4,back);
+  al(`M8 -5C2 -9 -1 ${-22-a} -12 ${-30-a}C-9 ${-18-a*.5} -12 -9 -19 -1L0 0Z`,back);
+  const c='M15 -4C6 -9 -8 -7 -19 0C-8 7 6 9 15 5Q18 1 15 -4Z';
+  al(`M9 4C4 10 1 ${22+a} -13 ${31+a}C-8 ${18+a*.5} -12 9 -18 2Z`,mid);busto(c,9,back,back,belly,()=>{ov(3,8,17,5,belly,0,0);ov(2,-4,5,2,belly,.3,0);if(pat)punti(16,belly,-12,-7,24,10,.9)},6);
+  for(const d of[-1,1])al(`M14 ${d*3}Q22 ${d*3} 23 ${d*7}Q19 ${d*8} 17 ${d*5}L13 ${d*5}Z`,back);
+  eye(12,-4,1.5);for(let i=0;i<4;i++)st(`M${7-i*3} 4q-2 1.5 -1 3`,'rgba(0,0,0,.4)',.6);return}
+ if(f==='r'){const aq=is('Aquila');taper([-15,0],[-27,1],[-37,w],[-52,w*2],2,.3,back);
+  const c=aq?`M20 0Q14 -6 7 -7C2 -13 -4 ${-19-w*2} -13 ${-22-w*2}Q-8 -9 -16 0Q-8 9 -13 ${22+w*2}C-4 ${19+w*2} 2 13 7 7Q14 6 20 0Z`:`M21 0C15 -8 6 ${-13-w} -5 ${-13-w}Q-14 -8 -17 0Q-14 8 -5 ${13+w}C6 ${13+w} 15 8 21 0Z`;
+  busto(c,14,back,mid,back,()=>{if(pat)for(let i=0;i<34;i++){const x=-12+i*29%29,y=-16+i*17%33;ov(x,y,1.5,1.2,'rgba(0,0,0,0)',0,0);g.strokeStyle=belly;g.lineWidth=.7;g.beginPath();g.arc(x,y,1.3,0,TAU);g.stroke()}st('M17 0L-15 0','rgba(0,0,0,.35)',1.4)},9);
+  for(const d of[-1,1]){eye(13,d*3.5,1.7);ov(9,d*3.8,1.3,.8,'#111',0,0)}shape('M-18 -1l-7 -.5 6 2Z',belly);
   const q=s?.sab||0;if(q){g.globalAlpha=q;ov(-2,4,22,7,'#cbb48c',0,0);punti(50,'#8a7450',-22,0,40,10,.9);g.globalAlpha=1}return}
- const[a,ht,hb,sp_,tl,fk,dh]=FORME[f],sq=f==='s'||f==='h';
- if(f==='u'){shape(`M-4 -16Q${-9+w} -38 -13 ${-36}Q-12 -22 -12 -15Z`,mid);shape(`M-4 16Q${-9-w} 38 -13 36Q-12 22 -12 15Z`,mid);
-  const c='M18 1C17 -12 6 -19 -4 -18C-12 -16 -15 -10 -15 0C-15 10 -12 16 -4 18C6 19 17 13 18 1Z';shape(c,lg(19,back,mid,belly));
-  for(let y=-12;y<14;y+=5)ov(-15,y,3,3,mid);if(pat){g.save();g.clip(new Path2D(c));punti(30,'rgba(255,255,255,.4)',-14,-16,30,32,1.2);g.restore()}eye(9,-4,2.8);st('M18 3q-2 1 -3 0','#222',1);ov(0,3,3,5,back,.4);return}
- if(sq){const lungo=sp[0]==='Squalo volpe'?2:1;shape(`M${-a+3} -2Q${-a-7} -6 ${-a-13*lungo} ${-15*lungo+w}Q${-a-7} -3 ${-a-6} ${w*.6}L${-a-9} ${8+w}Q${-a-3} 4 ${-a+3} 2Z`,back)}
- else fishTail(Object.assign(g,{fillStyle:pat===4?'#d8b020':back}),-a+2,w,sp_,tl,fk);
- if(f==='v')shape(`M12 ${-ht+1}Q6 ${-ht-dh} -6 ${-ht-dh*.8}Q-14 ${-ht-7} -18 ${-ht*.5}L0 ${-ht+2}Z`,back,.9);
- else if(f==='d'&&sp[0].startsWith('Lampuga'))shape(`M18 ${-ht*.7}Q10 ${-ht-dh} -20 -5L-4 ${-ht*.6}Z`,back);
- else shape(`M6 ${-ht+1.5}Q0 ${-ht-dh} ${sq?-6:-4} ${-ht-dh}Q-5 ${-ht-2} -9 ${-ht*.8}Z`,back);
- shape(`M-6 ${hb-2}L-13 ${hb+5} -13 ${hb*.6}Z`,mid);
- const c=`M${a} 1C${a*.75} ${-ht*.8} ${a*.3} ${-ht*1.1} 0 ${-ht}C${-a*.45} ${-ht*.85} ${-a*.75} -3 ${-a} -2L${-a} 2C${-a*.7} 3 ${-a*.4} ${hb} ${a*.1} ${hb}C${a*.6} ${hb} ${a*.85} 4 ${a} 1Z`;
- shape(c,lg(ht,back,back,mid,belly));g.save();g.clip(new Path2D(c));
- if(pat===1)for(let x=-a+8;x<a-10;x+=6)st(`M${x} ${-ht}q-2 ${ht*.6} 1 ${ht*1.2}`,'rgba(10,20,40,.35)',1.8);
- if(pat===2)punti(34,sp[0]==='Squalo balena'||f==='d'?'rgba(255,255,255,.75)':'rgba(20,40,70,.5)',-a+4,-ht,a*1.6,ht*1.4,1);
- if(pat===3)for(let i=0;i<4;i++)st(`M${-a} ${i*2.6-1}Q0 ${i*3} ${a*.45} ${i*2.4}`,'rgba(10,20,40,.4)',1);
- ov(4,-ht*.5,a*.5,ht*.14,'rgba(255,255,255,.25)',0,0);g.restore();
- if(pat===4)for(let i=0;i<5;i++)for(const d of[-1,1]){const x=-a+4+i*3.4,y=d*(3+i*.9);shape(`M${x} ${y}l-3 ${d*3} 4 ${-d}Z`,'#f0c828')}
- if(f==='f'){const b=S(T*9)*3;shape(`M8 0Q-6 ${-20+b} -22 ${-22+b}Q-14 -6 -2 2Z`,mid,.75);for(let i=0;i<5;i++)st(`M6 0L${-18+i*3} ${-18+b+i*2}`,back,.5)}
- else shape(`M8 2Q${sq?-2:2} ${hb+(sq?11:3)} ${sp[0]==='Alalunga'?-20:-6} ${hb+(sq?9:2)}Q0 ${hb*.5} 2 2Z`,sq?back:mid,.95);
- if(f==='b'||f==='v')taper([a-2,0],[a+6,0],[a+14,0],[a+22,0],3,.6,back);
- if(f==='l'&&(sp[0]==='Aguglia'||sp[0]==='Costardella'))taper([a-2,1],[a+4,1],[a+10,1],[a+15,1],2,.5,mid);
- if(sq)for(let i=0;i<4;i++)st(`M${a*.38-i*2.5} -2q-1.5 3 0 6`,'rgba(0,0,0,.35)',.7);
- if(f==='k')for(let i=0;i<8;i++)st(`M${a*.8-i*2.2} ${-ht*.95}l-1 2`,'#aaa',.8);
- if(f==='h'){shape(`M${a-6} -3L${a+2} -10Q${a+7} -9 ${a+4} -5L${a+1} 0 ${a+4} 5Q${a+6} 9 ${a+1} 8L${a-6} 3Z`,back);eye(a+3,-7.5,1.6)}else eye(a*.72,-ht*.2,f==='d'?2.6:2);
- st(`M${a-1} 3q-4 2 -8 1`,'rgba(20,20,30,.6)',.8)}
+ if(f==='u'){const coda=is('appuntita');al(`M-3 -13Q${-6+w} -27 ${-13+w} -36Q-14 -24 -12 -13Z`,back,5,[-7,-13,4,4.7]);al(`M-3 13Q${-6-w} 27 ${-13-w} 36Q-14 24 -12 13Z`,back,5,[-7,13,1.6,2.3]);
+  const c='M19 2C19 -5 14 -8 13 -10C8 -17 -2 -18 -9 -15Q-13 -13 -13 -9Q-17 -6 -14 -3Q-18 0 -14 3Q-17 6 -13 9Q-13 13 -9 15C-2 18 9 16 14 10Q19 7 19 2Z';
+  if(coda)al('M-13 -4L-25 1 -13 5Z',mid);busto(c,18,back,mid,belly,()=>{punti(60,'rgba(255,255,255,.22)',-15,-17,32,34,.9);st('M-10 -13Q-7 0 -10 13','rgba(0,0,0,.25)',1)},4);
+  ov(2,3,2,4,back,-.4);eye(10,-3,2.6);ov(19,3,1.2,1.8,'#2a1a1a');return}
+ const[a,ht,hb,p,sp_]=FORME[f],sq=f==='s'||f==='h',balena=is('balena'),elef=is('elefante'),bill=f==='b'||f==='v',dolph=n.startsWith('Lampuga'),re=is('Pesce re'),tonno=f==='t';
+ let H=ht,B=hb;if(re){H=17;B=14}if(balena){H=9;B=8}if(is('Sardina','Acciuga','Aringa')){H=6;B=6}if(is('Cernia','Pesce castagna')){H=12;B=11}if(is('Verdesca','Barracuda','Acciuga')){H*=.85;B*=.85}if(is('bianco','toro')){H=9;B=9}
+ const giallo=is('pinna gialla'),fc=re?'#d8342c':giallo?'#f0c828':mid;
+ /* coda */
+ g.save();g.translate(-a+1,0);
+ if(sq&&!balena&&!elef){const L=is('volpe')?34:13;al(`M2 -2C-4 -4 ${-L*.6} ${-L*.6+w} ${-L} ${-L+w}Q${-L*.7} ${-L*.45+w} -6 ${w*.5}Q-8 4 ${-10} ${9+w}Q-4 7 2 2Z`,back)}
+ else if(sq||tonno||bill){const t=sp_;al(`M3 -2C-3 -3 -8 ${-t*.6+w} -13 ${-t+w}Q-5 ${-t*.35+w} -5 ${w*.5}Q-5 ${t*.35+w} -13 ${t+w}C-8 ${t*.6+w} -3 3 3 2Z`,back)}
+ else if(f==='d'||f==='o'||f==='f'){const t=sp_,c=dolph?belly:fc;al(`M3 -2C-3 -3 -7 ${-t*.7+w} -13 ${-t+w}Q-7 ${-t*.3+w} -5 ${w}Q-7 ${t*.3+w} ${f==='f'?-16:-13} ${t+(f==='f'?5:0)+w}C-7 ${t*.7+w} -3 3 3 2Z`,c,7,[3,0,2.5,3.8])}
+ else al(`M3 -2L-9 ${-sp_+w}Q-6 ${w} -9 ${sp_+w}L3 2Z`,back,6,[3,0,2.5,3.8]);
+ g.restore();
+ /* dorsali e anale */
+ if(sq){const D=is('Grande squalo')?17:balena?7:is('longimano')?12:11,tip=is('longimano');
+  al(`M7 ${-H+1}Q4 ${-H-D*.8} ${tip?-2:-3} ${-H-D}Q${tip?-9:-5} ${-H-D*.7} -7 ${-H+1}Z`,back);
+  if(tip)ov(-3,-H-D+2.5,2.6,2,'#f4f0e6',0,0);al(`M-15 ${-H*.6}l-2 -4 -3 4Z`,back);al(`M-15 ${B*.6}l-3 4 -2 -4Z`,mid);al(`M-4 ${B-1}l-5 5 0 -5Z`,mid)}
+ else if(f==='v')al(`M16 ${-H+2}C13 ${-H-14} 4 ${-H-21} -3 ${-H-17}C-8 ${-H-20} -15 ${-H-14} -17 ${-H+3}Z`,back,11,[0,-H+4,3.5,5.9]),punti(14,'rgba(10,15,40,.6)',-11,-H-13,22,11,.9);
+ else if(is('spada'))al(`M9 ${-H+1}Q5 ${-H-12} -6 ${-H-17}Q0 ${-H-7} -1 ${-H+1}Z`,back);
+ else if(f==='b')al(`M13 ${-H+2}Q11 ${-H-10} 7 ${-H-12}Q3 ${-H-3} -16 ${-H*.5}L0 ${-H+2}Z`,back,8,[2,-H+3,3.6,5.5]);
+ else if(dolph)al(`M19 ${-H*.7}Q10 ${-H-9} -4 ${-H-5}Q-16 ${-H} -20 -3L-4 ${-H*.5}Z`,back,14,[0,0,3.6,5.6]);
+ else if(f==='l')al(`M-9 ${-H+1}l-4 -5 -7 5Z`,back),al(`M-10 ${B-1}l-4 5 -6 -5Z`,mid),is('Barracuda')&&al(`M9 ${-H+1}l-4 -6 -3 6Z`,back);
+ else if(f!=='k'){const D=re?6:5;al(`M9 ${-H+1}Q5 ${-H-D} 1 ${-H-D}L-2 ${-H+1}Z`,re?fc:back,5,[3,-H+2,4,5.2]);
+  const L=giallo?12:6;al(`M-3 ${-H+1}Q-6 ${-H-L*.7} ${-8-L*.6} ${-H-L}Q-9 ${-H-2} -13 ${-H*.55}Z`,fc);al(`M-3 ${B-1}Q-6 ${B+L*.7} ${-8-L*.6} ${B+L}Q-9 ${B+2} -13 ${B*.55}Z`,fc)}
+ /* corpo */
+ const m=a,ny=bill||sq?0:1,fr=balena||is('elefante'),muso=fr?`C${a} ${-H*.9} ${a*.6} ${-H} ${a*.2} ${-H}`:dolph?`C${a} ${-H*.9} ${a*.75} ${-H*1.1} ${a*.35} ${-H}`:`C${a*.82} ${-H*.55} ${a*.5} ${-H} ${a*.12} ${-H}`;
+ const c=`M${m} ${ny}${muso}C${-a*.35} ${-H} ${-a*.65} ${-p*1.4} ${-a} ${-p}L${-a} ${p}C${-a*.65} ${p*1.4} ${-a*.35} ${B} ${a*.12} ${B}C${a*.55} ${B} ${a*.85} ${B*.55} ${m} ${fr?4:ny}Z`;
+ busto(c,H,back,sq?back:mid,sq?mid:belly,()=>{
+  if(sq){const y=balena?3:1;g.fillStyle=belly;g.fill(pf(`M${a+2} ${y+1}Q${a*.5} ${y-1} ${a*.2} ${y+2}T${-a*.45} ${y}T${-a} ${p}V30H${a+2}Z`))}
+  if(balena){for(let x=-22;x<22;x+=6){st(`M${x} -12V1`,'rgba(255,255,255,.3)',.5);for(let y=-7;y<2;y+=3.5)dot(x+3,y,.8,'rgba(255,255,255,.85)')}}
+  else if(is('tigre'))for(let x=-20;x<13;x+=4.5)st(`M${x} ${-H}q-2 ${H*.5} .5 ${H}`,'rgba(20,30,35,.55)',1.5);
+  else if(is('Sgombro','Lanzardo'))for(let x=-21;x<13;x+=3.6)st(`M${x} ${-H}q3 2 0 4t1 4`,'rgba(5,30,35,.7)',1.2);
+  else if(is('Palamita','Alletterato'))for(let x=-19;x<6;x+=4)st(`M${x} ${-H}q4 3 9 ${H*.7}`,'rgba(10,20,40,.55)',1.1);
+  else if(is('Tonnetto','Corridore'))for(let i=0;i<4;i++)st(`M${-a} ${i}Q0 ${i*3} ${a*.45} ${i*2.3-1}`,i<2&&is('Corridore')?'#1868d8':'rgba(10,20,45,.5)',1.1);
+  else if(is('Fanfaro'))for(let x=-18;x<15;x+=6.5)st(`M${x} -14V14`,'rgba(10,20,50,.7)',3);
+  else if(is('Barracuda','Wahoo','striato'))for(let x=-20;x<13;x+=4.2)st(`M${x} ${-H}l-1.5 ${H*1.1}`,'rgba(15,35,55,.45)',1.4);
+  else if(dolph||re)punti(36,re?'rgba(255,255,255,.85)':'rgba(20,90,160,.7)',-a+4,-H,a*1.6,H*1.6,re?1:.7);
+  if(!sq&&H<11)st(`M${a*.3} -1Q0 -2 ${-a} 0`,'rgba(255,255,255,.4)',.7);
+  if(f==='o'&&!is('Fanfaro'))for(let i=0;i<9;i++)st(`M${-a+2+i*2.4} -1l1 2`,'rgba(40,50,50,.55)',.8)},sq?14:a*.42);
+ if(tonno)for(let i=0;i<5;i++)for(const d of[-1,1]){const x=-12-i*2.5,y=d*(H*.55-i*H*.09);al(`M${x} ${y}l-2.5 ${d*2.2} -.3 ${-d*1.8}Z`,'#f0c828')}
+ /* rostro, testa, pinne pettorali */
+ if(bill){const sw=is('spada');shape(sw?`M${a-3} -1.800L${a+22} .5 ${a-3} 1.600Z`:`M${a-4} -2L${a+17} -.3 ${a+17} .5 ${a-4} 1.800Z`,back);st(`M${a-7} 3L${a+(sw?3:1)} 1`,'#1a1a28',.7)}
+ if(is('Aguglia','Costardella')&&f==='l'){al(`M${a-3} -1.500L${a+15} .5 ${a-3} 1Z`,mid);al(`M${a-3} 1.500L${a+14} 1.800 ${a-3} 3Z`,belly)}
+ if(f==='f'){const b=S(T*9)*3;al(`M8 0C-4 ${-12+b} -14 ${-22+b} -27 ${-23+b}Q-17 -8 -3 3Z`,mid,9,[8,0,3.4,4.3]);al(`M-5 ${B-1}Q-12 ${B+8} -19 ${B+9}L-11 ${B-2}Z`,mid)}
+ else if(f!=='k'){const L=sq?(is('longimano')?19:balena?17:13):is('Alalunga')?24:8,x=sq?7:8,y=sq?B*.6:2;
+  al(`M${x+2} ${y}Q${x} ${y+L*.6} ${x-L*.75} ${y+L*.75}Q${x-L*.3} ${y+L*.25} ${x-4} ${y}Z`,sq?back:fc);if(is('longimano'))ov(x-L*.65,y+L*.66,2.2,1.6,'#f4f0e6',.7,0)}
+ if(f==='h'){const sm=is('smerlato')?1.6:0;al(`M${a-8} -3Q${a-1} -6 ${a+5} -11Q${a+9} -10 ${a+7} -6Q${a+4-sm} -2 ${a+7} 1Q${a+9} 6 ${a+4} 7Q${a-2} 2 ${a-8} 3Z`,back);eye(a+6,-8.5,1.5);st(`M${a-5} 4q-2 2 -5 1`,'#222',.8)}
+ else if(balena){eye(a-4,-1,1.1);st(`M${a} 2Q${a-4} 3.500 ${a-9} 2`,'#101820',1.2)}
+ else if(elef){ov(a-4,3,4,5.5,'#2a1a20',-.2);st(`M${a-7} 0q3 3 1 7`,'#c8a8a0',.6);eye(a-6,-3,1.2)}
+ else{eye(a*.72,-H*.18,re||dolph?2.5:sq?1.5:2,sq?'#222':'#e8eef2');
+  st(sq?`M${a-3} 2.500q-4 3 -8 1`:`M${a} 1.500q-3 1.500 -${is('Acciuga','Barracuda')?9:5} 1`,'rgba(20,20,30,.75)',.7);
+  if(sq&&is('bianco','mako','tigre'))for(let i=0;i<4;i++)shape(`M${a-5-i*1.6} ${3+i*.4}l-.6 1.8 -1 -1.600Z`,'#fff')}
+ if(sq)for(let i=0;i<5;i++)st(`M${13-i*2.2} ${-H*.35}q-1.500 ${H*.35} 0 ${H*(elef?1.2:.7)}`,'rgba(0,0,0,.4)',elef?.9:.6);
+ if(f==='k'){ov(a*.62,-3.200,8,2,'#778',0,1);for(let i=0;i<8;i++)st(`M${a*.34+i*1.9} -4.800v3`,'#223',.6);st(`M10 0L${-a} 0`,'rgba(230,235,240,.6)',1.4)}}
 const registraOc=(sp,extra,pref,i)=>{const id=pref+i,grey={back:'#888888',body:'#888888',belly:'#888888',fin:'#888888'},size=+sp[7],fondo=extra.sabbia;
  const P={id,name:sp[0],kind:id,oc:sp,size,speed:size<1?[35,60]:[18,40],weight:0,zone:fondo?[.9,1]:[.15,.75],school:size<1,bottom:fondo,...extra,bodies:[grey],patterns:[{kind:'plain',weight:1}]};
  CONFIG.fish.species.push(P);FISH_SHAPES[id]={L:60,hT:10,hB:10,tail:[9,10,.6],eye:[20,-2,2],ring:'#e8eef2',wag:1};HINTS['fish-'+id]='Clicca nella vasca per aggiungere: '+P.name+'.';return P};
@@ -876,7 +913,17 @@ const oceanTools=[...freshTools.filter(t=>t.cat==='basic'||t.cat==='toys')],ocea
 OCEANO.forEach((sp,i)=>{const P=registraOc(sp,{manta:sp[2]==='m',luna:sp[2]==='u',remora:sp[2]==='k'},'oc-',i);oltre.push(P);oceanTools.push({id:'fish-'+P.id,label:P.name,sub:sp[1],cat:gruppo(sp)});oceanBest.push(voce(P,1))});
 PLUVIALI.forEach((sp,i)=>{const P=registraOc(sp,sp[8],'pl-',i);freshTools.push({id:'fish-'+P.id,label:P.name,sub:'pluviale',cat:'fish'});BESTIARY.push(voce(P))});
 const tutti=g_=>()=>{pushUndo(true);for(const P of oltre)if(gruppo(P.oc)===g_&&hasRoom('fish'))addFish(rand(150,W-150),rand(100,H*.7),CONFIG.fish.species.indexOf(P),randomDepth())};
-const oceanCats=[['squali','Squali e razze'],['veloci','Predatori veloci'],['altri','Altri pesci']].map(([id,label])=>({id,label,quick:[{label:'Aggiungi il gruppo',fn:tutti(id)}]})).concat(freshCats.find(c=>c.id==='toys'));
+/* Sargasso: alga bruna che galleggia in alto mare */
+KINDS.sargasso={floating:true,init:it=>{it.hw=55*it.size;it.bh=14*it.size;it.bb=80*it.size},draw:(ctx,it,now)=>{const r=rng(it.seed),t=now*.001;g=ctx;g.save();g.translate(0,S(t*1.2+it.seed%7)*1.6);g.scale(it.size,it.size);
+ for(let i=0;i<13;i++){const x=(r()-.5)*90,len=14+r()*r()*62,sw=S(t+i)*len*.09+(r()-.5)*22,p=[[x,0],[x+(r()-.5)*14,len*.35],[x+sw*.4,len*.7],[x+sw,len]],c=['#8a6a1c','#a8821e','#c29a2c'][i%3];
+  st(`M${p[0]}C${p[1]} ${p[2]} ${p[3]}`,c,1.3);
+  for(let j=1;j<8;j++){const[px,py]=bz(p,j/8),d=j%2?1:-1;ov(px+d*4.5,py+1.5,5,1.5,c,d*(.4+r()*.5),0);if(r()<.4)dot(px-d*2.5,py,1.7,'#d8b444')}}
+ for(let i=0;i<55;i++){const x=(r()-.5)*100,y=r()*7-3;ov(x,y,4+r()*3,1.6,['#8a6a1c','#a8821e','#c29a2c'][i%3],(r()-.5)*1.4,0);if(i%4===0)dot(x,y+2,1.8,'#dcb848')}
+ g.restore()}};
+PLANTS.add('sargasso');ITEM_NAMES.sargasso='Sargasso';HINTS.sargasso='Clicca in superficie per aggiungere un ciuffo di sargasso.';
+oceanTools.push({id:'sargasso',label:'Sargasso',sub:'Sargassum',cat:'sargassi'});
+const sargassi=()=>{pushUndo();for(let i=0;i<5;i++)addItem('sargasso',['back','mid','front'][i%3],W*(i+rand(.2,.8))/5,rand(.8,1.3),rand(1,1e8)|0)};
+const oceanCats=[['squali','Squali e razze'],['veloci','Predatori veloci'],['altri','Altri pesci']].map(([id,label])=>({id,label,quick:[{label:'Aggiungi il gruppo',fn:tutti(id)}]})).concat({id:'sargassi',label:'Sargasso',quick:[{label:'Aggiungi sargassi',fn:sargassi}]},freshCats.find(c=>c.id==='toys'));
 const origOcDraw=drawFish;
 drawFish=function(ctx,s,now){const P=CONFIG.fish.species[s.sp];if(!P.oc)return origOcDraw(ctx,s,now);
  const k=s.size*dScale(s),fl=Math.abs(s.flip)<.05?.05:s.flip;g=ctx;T=now*.001+s.t%10;g.save();g.translate(s.x,s.y);g.rotate((s.tilt||0)*.5+(s.giro||0)*(fl<0?-1:1));g.scale(fl*k,k);g.lineJoin='round';oceanico(P.oc,s,P);g.restore();g.globalAlpha=1};
