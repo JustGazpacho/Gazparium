@@ -4407,6 +4407,7 @@ const TOOLS = [
   { id: 'toy-sub',     label: 'Sottomarino', sub: 'si immerge',  cat: 'toys' },
   { id: 'toy-chest',   label: 'Forziere',    sub: 'sul fondo',   cat: 'toys' },
   { id: 'toy-hoop',    label: 'Cerchio',     sub: 'per i pesci', cat: 'toys' },
+  { id: 'toy-shell',   label: 'Ostrica',     sub: 'con perla',   cat: 'toys' },
   { id: 'toy-volcano', label: 'Vulcano',     sub: 'sul fondo',   cat: 'toys' },
 ];
 const CATEGORIES = [
@@ -4421,7 +4422,7 @@ const CATEGORIES = [
   { id: 'crabs', label: 'Granchi', quick: [] },
   { id: 'snails', label: 'Lumache', quick: [] },
   { id: 'amphibians', label: 'Anfibi', quick: [] },
-  { id: 'toys', label: 'Giochi', quick: [{ label: 'Togli tutti i giochi', fn: () => { pushUndo(); window.toyScene.clear(); state.selected = null; refreshSelUI(); } }] },
+  { id: 'toys', label: 'Giochi', quick: [] },
 ];
 const HINTS = {
   move:   'Trascina rocce, piante, gamberi e lumache. Clicca un elemento per selezionarlo: trascinandolo in alto va dietro, in basso viene avanti, Canc lo elimina. Lastre: dalle colonne si spostano, dal piano in alto si regola l\'altezza.',
@@ -4490,7 +4491,34 @@ function toolButton(t) {
   b.title = t.label + ' - ' + t.sub;
   b.innerHTML = `<span class="name">${t.label}</span><span class="sub">${t.sub}</span>`;
   b.addEventListener('click', () => selectTool(t.id));
+  if (/^(fish-|crit-|shrimp$|snail$|axolotl$)/.test(t.id)) miniatura(b, t.id);
   return b;
+}
+
+const miniature = {};
+function miniatura(button, id) {
+  const c = document.createElement('canvas');
+  c.width = 144; c.height = 84; c.setAttribute('aria-hidden', 'true');
+  button.prepend(c);
+  requestAnimationFrame(() => {
+    if (!miniature[id]) {
+      const m = id.match(/^(fish|crit)-([^:]+)/), type = m ? (m[1] === 'fish' ? 'fish' : 'critter') : id;
+      const { s } = makePortraitObject({ type, sp: m?.[2] });
+      const big = document.createElement('canvas'); big.width = big.height = 480;
+      const g = big.getContext('2d', { willReadFrequently: true });
+      g.translate(240, 240); g.scale(3 / Math.max(1, s.size || 1), 3 / Math.max(1, s.size || 1));
+      ANIMALS[type].draw(g, s, performance.now());
+      const d = g.getImageData(0, 0, 480, 480).data;
+      let x0 = 480, y0 = 480, x1 = 0, y1 = 0;
+      for (let y = 0; y < 480; y++) for (let x = 0; x < 480; x++) if (d[(y * 480 + x) * 4 + 3] > 60) {
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      if (x1 <= x0) return;
+      miniature[id] = { big, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+    }
+    const { big, x0, y0, w, h } = miniature[id], k = Math.min(136 / w, 78 / h);
+    c.getContext('2d').drawImage(big, x0, y0, w, h, (144 - w * k) / 2, (84 - h * k) / 2, w * k, h * k);
+  });
 }
 
 function buildToolPalette() {
