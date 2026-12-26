@@ -259,6 +259,45 @@ function lucine(b,s,a,t){const k=s.size*dScale(s),P=CONFIG.fish.species[s.sp];
  for(const d of dots)luce(d.u*w,v>0?y-d.v*h:y-h+d.v*h*1.3,d.r*2,d.c,.12+.85*Math.pow(S(t*d.f+d.ph)*.5+.5,3));
  if(a===28&&s.allarme>0)for(let i=0;i<14;i++){const q=i/14*TAU;luce(C(q)*w,-h*.2+S(q)*5,5,'#5ab4ff',Math.pow(S(q-t*9)*.5+.5,3))}
  b.restore();b.globalAlpha=1}
+let FUORI=1,ORA=null;
+function tartaruga(){const w=S(T*2.4),skin='#8aa070',dk='#44583a';
+ const pinna=(x,y,a,l,c)=>{g.save();g.translate(x,y);g.rotate(a);shape(`M-4 0C2 -6 ${l*.6} -6 ${l} 1C${l*.6} 5 6 7 -4 4Z`,c);for(let i=1;i<6;i++)ov(i*l/7,-1+i%2*2,1.8,1.2,dk,0,0);g.restore()};
+ pinna(8,3,2.2+w*.45,22,'#6a805a');pinna(-14,4,2.7-w*.2,13,'#6a805a');shape('M-22 0L-29 3 -21 5Z',skin);
+ shape('M12 -3C18 -10 29 -11 33 -5C35 0 30 3 24 3L13 6Z',lg(9,skin,'#c8d0a0'));for(const[x,y]of[[20,-6],[24,-7],[28,-5],[21,-2]])ov(x,y,2,1.6,dk);
+ eye(28,-4,2,'#c8b060');st('M34 -1q-4 1.5 -7 1','rgba(30,30,10,.7)',.7);
+ const c='M-24 3C-22 -12 -10 -18 0 -17C11 -16 18 -8 19 2C6 7 -12 8 -24 3Z';shape(c,lg(18,'#4a4a20','#8a7430','#b09848'));
+ g.save();g.clip(new Path2D(c));for(const[x,y,a,b]of[[-15,-6,6,6],[-4,-10,7,6],[8,-7,6,6]]){ov(x,y,a,b,'#6a5424');for(let i=-2;i<3;i++)st(`M${x} ${y+3}l${i*3} -7`,'rgba(230,190,90,.55)',.8)}ov(-4,-14,12,2,'rgba(255,255,255,.2)',0,0);g.restore();
+ for(let x=-19;x<17;x+=6)ov(x,3.5+S((x+24)/14)*1.8,3,2,'#a89050');shape('M-23 4C-10 9 8 8 18 3C10 12 -12 12 -23 4Z','#e8dca8');
+ pinna(6,6,1.7+w*.6,28,skin);pinna(-16,5,2.5+w*.25,15,skin)}
+function razza(){const w=S(T*4),sab=ORA?.sab||0;
+ taper([-18,2],[-28,3],[-36,0+w],[-46,2+w*2],4,1,'#a8904a');st(`M-34 ${1+w}l-7 -2`,'#5a4a28',1);
+ const c=`M24 1C18 -7 6 ${-10-w} -4 ${-9-w*2}C-14 -8 -20 -2 -20 2C-18 7 -10 ${11+w*2} 0 ${10+w}C10 9 20 7 24 1Z`;shape(c,lg(11,'#8a7a38','#c0a858','#e0cc88'));
+ g.save();g.clip(new Path2D(c));for(const[x,y]of[[-13,-2],[-8,4],[-6,-6],[0,1],[2,7],[5,-5],[10,3],[14,-2],[-14,4],[8,-1],[-2,-3]]){ov(x,y,2.3,1.7,'#203858',0,0);ov(x,y,1.5,1.1,'#48b8ff',0,0)}g.restore();
+ for(const y of[-4,1]){ov(14,y,3.2,2.6,'#b09848');eye(15,y-.5,1.6,'#f0d060')}
+ if(sab>0){g.globalAlpha=sab;ov(-3,4,23,7,'#d8c49a',0,0);for(let i=0;i<60;i++)dot(-24+i*37%43,-1+i*13%11,.8+i%3*.4,i%2?'#b09a70':'#f0e0b8');g.globalAlpha=1}}
+function bavosa(){const inTana=ORA?.tana,k=FUORI,c='#4a4048';
+ if(inTana){g.translate(0,(1-k)*18);g.rotate(-1.25+S(T*2)*.08);g.beginPath();g.rect(-20+(1-k)*14,-20,60,40);g.clip()}
+ shape(`M-17 -1L-28 ${-6+S(T*5)*2}Q-24 0 -28 ${6+S(T*5)*2}L-17 2Z`,'#e8b830');
+ shape('M-15 -4Q-8 -13 0 -9Q5 -13 11 -6Z','#6a5860');
+ shape('M19 2C19 -6 12 -9 4 -7C-6 -5 -12 -3 -18 -2L-18 3C-8 6 4 8 12 7Z',lg(8,'#2e2830',c,'#8a7a80'));
+ for(let i=0;i<4;i++)st(`M${6-i*6} -5q-2 5 0 ${10-i}`,'rgba(220,200,190,.3)',1);
+ eye(13,-4,2.8,'#f09030');st('M13 -7q-1 -5 -4 -6M14 -7q1 -4 0 -6','#c86830',1);st('M19 3q-4 2 -7 1','rgba(0,0,0,.6)',.7);
+ shape(`M6 3Q${-1+S(T*8)} 8 2 12Q8 10 10 5Z`,'#8a7a80',.8)}
+function pigmeo(){g.translate(0,S(T*2));const c='#e27aa0';
+ const sp=[[[1,-6],[9,-2],[7,6],[0,8],8,5],[[0,8],[-8,11],[-5,20],[2,18],5,2.5],[[2,18],[7,16],[4,11],[1,14],2.5,1]];
+ for(const s of sp)taper(...s,c);ov(2,-2,5.5,8,lg(10,'#c85a86','#f2a8c0','#ffe0e8'),-.15);
+ taper([1,-7],[-2,-12],[0,-18],[5,-17],6,7,c);ov(6,-16,6,5,lg(21,'#c85a86','#f2a8c0'),.3);taper([9,-15],[11,-14],[12,-13],[13,-12],4,3,c);
+ for(const[x,y,r]of[[-3,-4,2],[6,1,2.2],[0,6,1.8],[-3,14,1.3],[0,-13,1.6],[3,-21,1.8],[7,-6,1.5],[5,8,1.3]]){ov(x,y,r,r,'#d83868');dot(x-r*.3,y-r*.3,r*.35,'#ffd0dc')}
+ shape(`M-4 -3Q${-10+S(T*16)} -2 -5 4Z`,'#ffd0dc',.7);eye(7,-17,1.8,'#f8c0d0')}
+function anguilla(){const k=FUORI,h=4+52*k,w=S(T*2)*7*k,p=[[0,2],[-7+w*.3,-h*.35],[9+w,-h*.7],[w+2,-h]];
+ if(k>.08){taper(...p,6,5,'#e9e2c4');for(let i=1;i<16;i++){const[x,y]=bz(p,i/16);dot(x+(i%2?1.2:-1),y,.8+(i%3)*.25,'#2a2418')}
+  const[x,y]=p[3];ov(x+2,y,5,3.4,lg(4,'#cfc6a2','#f4efd8'),-.15);eye(x+3.5,y-1,1.6,'#d8c060');st(`M${x+4} ${y+1.8}l3 -.6`,'rgba(60,40,10,.7)',.6)}
+ ov(0,2,9,3,'#b09a70');ov(0,1,4,1.4,'#4a3a24',0,0)}
+function rasoio(){g.rotate(Math.PI/2+S(T*3)*.05);
+ const c='M-19 -1C-8 -6 8 -5 14 -2L27 -.6 27 .8 13 2C6 5 -10 4 -19 1Z';shape(c,lg(5,'#a88c40','#e8d890','#fffbe8'));
+ st('M-18 0C-6 -1 8 -.5 27 0','#2a2010',1.6);st('M-19 -1L-27 -4M-23 -2.5L-28 -1','#8a7438',1);
+ shape(`M-13 3Q-18 ${8+S(T*14)} -20 3Z`,'#f4ecc0',.7);shape(`M2 3Q0 ${8+S(T*14+1)} -4 4Z`,'#f4ecc0',.7);
+ for(let i=-12;i<8;i+=4)st(`M${i} -4q1 4 0 8`,'rgba(90,70,20,.3)',.4);eye(12,-1,1.7,'#e8d060')}
 const F=[
 ['Pesce palla',()=>{g.translate(0,S(T*2));puffer(ease(Math.max(0,Math.min(1,S(T*.9)*2+.1))))}],
 ['Pesce pagliaccio',pagliaccio],
@@ -294,7 +333,8 @@ const F=[
 ['Gambero mantide',mantide],
 ['Granchio arlecchino',arlecchino],
 ['Calamaro lucciola',calamaro],
-['Medusa quadrifoglio',quadrifoglio],['Medusa criniera di leone',criniera],['Cubomedusa',cubo],['Cassiopea',cassiopea],['Medusa abissale Atolla',atolla]
+['Medusa quadrifoglio',quadrifoglio],['Medusa criniera di leone',criniera],['Cubomedusa',cubo],['Cassiopea',cassiopea],['Medusa abissale Atolla',atolla],
+['Cavalluccio pigmeo',pigmeo],['Anguilla giardiniera',anguilla],['Pesce rasoio',rasoio],['Tartaruga verde',tartaruga],['Trigone a macchie blu',razza],['Bavosa',bavosa]
 ];
 const TYPE_KEY='aquarium-type',isSea=()=>type==='marino';
 let type=localStorage.getItem(TYPE_KEY)||'dolce',fresh=false;
@@ -303,7 +343,9 @@ const first=CONFIG.fish.species.length;
 const SPEC=[
 ['palla','si gonfia',1.4,[22,38]],['pagliaccio','tra gli anemoni',1,[35,55],{school:true,zone:[.55,.85]}],['chirurgo-blu','vivace',1.3,[45,70]],['chirurgo-giallo','vivace',1.3,[40,65]],['angelo','maestoso',1.6,[25,45]],['farfalla','elegante',1.2,[28,48]],['mandarino','vicino al fondo',1,[15,30],{zone:[.75,.95]}],['gramma','bicolore',1,[30,50]],['damigella','branco',.85,[50,80],{school:true}],['cardinale','branco',1,[18,32],{school:true}],['scorpione','lento',1.5,[12,24],{zone:[.45,.85]}],
 ['cavalluccio','dondola',1.2,[6,12],{up:1,zone:[.5,.85]}],['murena','serpeggia',1.5,[25,45],{zone:[.65,.95]}],['medusa','lampeggia',1.3,[8,16],{up:1,zone:[.1,.5],glow:'#ff8ad8'}],['polpo','sul fondo',1.5,[10,26],{bottom:true}],['seppia','cambia strisce',1.3,[20,40]],['nudibranco','luminoso',1.1,[3,7],{bottom:true,dy:10,glow:'#8ad8ff'}],['stella','lentissima',1.1,[1,3],{bottom:true,up:1,dy:6}],['riccio','luminoso',1,[1,3],{bottom:true,up:1,dy:8,glow:'#55ffff'}],['paguro','con la casa',1.1,[5,12],{bottom:true,dy:6}],['pulitore','gambero',1,[15,30],{bottom:true,dy:10}],['mantide','colpitore',1.3,[12,28],{bottom:true,dy:8}],['arlecchino','granchio',1,[8,18],{bottom:true,dy:6}],['calamaro','luminoso',1.1,[25,45],{glow:'#4ef0ff'}],
-['quadrifoglio','va con la corrente',1.3,[8,15],{up:1,zone:[.15,.6]}],['criniera','sale e scende',1.9,[4,10],{up:1,zone:[.15,.6]}],['cubomedusa','scatta veloce',1,[25,60],{up:1}],['cassiopea','capovolta sul fondo',1.2,[3,8],{up:1,bottom:true}],['atolla','allarme luminoso (clicca)',1.2,[5,12],{up:1,zone:[.55,.8]}]];
+['quadrifoglio','va con la corrente',1.3,[8,15],{up:1,zone:[.15,.6]}],['criniera','sale e scende',1.9,[4,10],{up:1,zone:[.15,.6]}],['cubomedusa','scatta veloce',1,[25,60],{up:1}],['cassiopea','capovolta sul fondo',1.2,[3,8],{up:1,bottom:true}],['atolla','allarme luminoso (clicca)',1.2,[5,12],{up:1,zone:[.55,.8]}],
+['pigmeo','sulle gorgonie',.8,[4,9],{zone:[.5,.85]}],['anguilla','esce dalla sabbia',1.2,[1,2],{bottom:true,up:1,school:true}],['rasoio','a testa in giù',1,[10,22],{up:1,school:true,zone:[.5,.85]}],
+['tartaruga','sale a respirare',2.4,[14,28],{zone:[.25,.7]}],['razza','si copre di sabbia',1.8,[10,24],{bottom:true}],['bavosa','nella spugna',1,[12,22],{zone:[.6,.9]}]];
 SPEC.forEach(([id,sub,size,speed,x={}],i)=>{const kind='sea-'+id,name=F[i][0],grey={back:'#888888',body:'#888888',belly:'#888888',fin:'#888888'};
  CONFIG.fish.species.push({id:kind,name,kind,art:i,size,speed,weight:0,zone:[.2,.75],...x,...(x.bottom?{zone:[.9,1]}:{}),bodies:[grey],patterns:[{kind:'plain',weight:1}]});
  FISH_SHAPES[kind]={L:38,hT:10,hB:10,tail:[9,10,.6],eye:[12,-2,2.5],ring:'#e8eef2',wag:1};
@@ -334,7 +376,7 @@ updateFish=function(s,dt){const x=s.x,y=s.y;origUpdate(s,dt);const a=CONFIG.fish
  if(a===0){s.agitWait=(s.agitWait??rand(6,20))-dt;if(s.agitWait<=0)agita(s);s.agitFor=(s.agitFor||0)-dt;const up=s.agitFor>0;s.agit=clamp((s.agit||0)+(up?dt*2.5:-dt*.9),0,1);if(up){s.x-=s.vx*dt*.8;s.y-=s.vy*dt*.8}}
  if(a===1)casa(s,dt)};
 document.getElementById('layer-fx').addEventListener('pointerdown',e=>{const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
- for(const s of state.fish){const a=CONFIG.fish.species[s.sp].art;if((a===0||a===28)&&Math.hypot(s.x-x,s.y-y)<40*s.size*dScale(s)){if(a)s.allarme=5;else agita(s)}}},true);
+ for(const s of state.fish){const a=CONFIG.fish.species[s.sp].art;if(a===33&&Math.hypot(s.x-x,s.y-y)<50)s.sosta=rand(10,22);if(a===34&&Math.hypot(s.x-x,s.y-y)<40)s.paura=3;if(a===30&&Math.hypot(s.x-x,s.y-25-y)<45)s.paura=5;if((a===0||a===28)&&Math.hypot(s.x-x,s.y-y)<40*s.size*dScale(s)){if(a)s.allarme=5;else agita(s)}}},true);
 
 let L='mid',DAVANTI=false;
 const col=c=>tint(c,L),chiaro=(c,a)=>mix(c,'#ffffff',a),scuro=(c,a)=>mix(c,'#000000',a);
@@ -564,7 +606,18 @@ const FIORI=[
     fuso(p,v=>9-v*6.500,sfuma(x-5,0,x+6,0,chiaro(a,.3),scuro(a,.2)),16)}}}
 ];
 
+const VENTAGLI=[
+ {n:'Alga coda di pavone',hw:50,bh:80,pal:[['#8a6a38','#f0e4c0'],['#5a7a40','#e0f0b8'],['#8a4a48','#f8d0c0']],
+  d(r,t,[a,b]){base(r,22,10);for(const[x,R]of[[-24,42],[22,48],[0,70]]){const s=onda(t,x*.2,4);
+   for(let i=6;i>0;i--){const q=R*i/6;g.fillStyle=col(mix(i%2?a:scuro(a,.25),b,i===6?.6:0));g.beginPath();g.moveTo(x*.4,0);g.quadraticCurveTo(x+s-q*.9,-q*.5,x+s-q*.65,-q*.85);g.quadraticCurveTo(x+s,-q*1.18,x+s+q*.65,-q*.85);g.quadraticCurveTo(x+s+q*.9,-q*.5,x*.4,0);g.fill()}
+   for(let i=-3;i<4;i++)linea([[x*.4,0],[x+s+i*R*.18,-R*.85]],col(scuro(a,.35)),.7)}}},
+ {n:'Halimeda',hw:48,bh:105,pal:[['#3a8a40','#b0e870'],['#587828','#d8e880'],['#2a7860','#90e8c0']],
+  d(r,t,[a,b]){base(r,22,10);for(let j=0;j<9;j++){let x=(j-4)*8,y=-3;const n=4+r()*5|0,v=(j-4)*.13+(r()-.5)*.4;
+   for(let i=0;i<n;i++){x+=S(v)*11+onda(t,j,1.2)*i/n;y-=C(v)*10.5;const c=mix(a,b,i/n*.7);disco(x,y,7,6,col(scuro(c,.3)),v);disco(x-.8,y-.8,5.6,4.6,col(c),v);linea([[x,y+4],[x,y-3]],col(chiaro(c,.3)),.8)}}}}
+];
+
 const FAMIGLIE=[
+ ['vent','Alga ventaglio','2 specie',VENTAGLI,undefined,'vivo'],
  ['anem','Anemone','4 specie',ANEMONI,'#ff9ad8','vivo'],
  ['coral','Corallo duro','4 specie',DURI,'#ffb0d0','fermo'],
  ['soft','Corallo molle','4 specie',MOLLI,'#a0ffb0','vivo'],
@@ -626,6 +679,34 @@ drawFoods=function(ctx,idx){
    ctx.save();ctx.translate(it.x,it.y);drawSprite(ctx,disegna(it,now,f.lista,'vivo',f.fissa,true));ctx.restore()}}
  origFoods(ctx,idx)};
 
+const origAmb=updateFish;
+updateFish=function(s,dt){const x=s.x,y=s.y;origAmb(s,dt);const a=CONFIG.fish.species[s.sp].art;
+ if(a===30){s.x=s.tx=x;s.y=s.ty=groundAt(x,s.depth);s.vx=s.vy=0;
+  if(state.fish.some(o=>CONFIG.fish.species[o.sp].art!==30&&o.size*dScale(o)>1.3&&Math.hypot(o.x-x,o.y-s.y+25)<70))s.paura=Math.max(s.paura||0,1);
+  s.paura=Math.max(0,(s.paura||0)-dt);s.fuori=clamp((s.fuori??1)+(s.paura?-dt*5:dt*.6),0,1)}
+ if((a!==29&&a!==31)||s.state!=='swim'||s.hoop)return;
+ const posti=a===29?state.items.filter(i=>i.kind==='sea-gorg'):[...state.items.filter(i=>i.kind==='sea-kelp'||i.kind==='sea-posid'),...state.critters.filter(c=>critterSpec(c).art===18)];
+ if(!posti.length)return;
+ if(!posti.includes(s.rif)){s.rif=posti[Math.random()*posti.length|0];s.u=rand(-.5,.5);s.v=rand(.35,.75)}
+ const h=s.rif,tx=h.x+s.u*(h.hw||50),ty=h.y-(h.bh||70)*s.v+S(performance.now()*.001+s.u*9)*(a===31?5:1),passo=55*dt;
+ s.x=x+clamp(tx-x,-passo,passo);s.y=y+clamp(ty-y,-passo,passo);s.vx=s.vy=0;s.tx=tx;s.ty=ty;s.timer=5;
+ s.tz=(h.layer!==undefined?layerIndex(h.layer):h.depth)*FISH_Z};
+const origVita=updateFish;
+updateFish=function(s,dt){const x=s.x,y=s.y;origVita(s,dt);const a=CONFIG.fish.species[s.sp].art;
+ if(a===32){s.fiato=(s.fiato??rand(5,20))-dt;if(s.fiato<=0&&s.state==='swim'){const su=H*.14;
+   s.y=s.ty=Math.max(su,y-45*dt);s.x=x+(s.flip<0?-12:12)*dt;s.timer=5;
+   if(s.y<=su){if(Math.random()<dt*5)bubble(s.x+(s.flip<0?-60:60),s.y-10,2+Math.random()*3);if(s.fiato<-14)s.fiato=rand(20,40)}
+   else s.fiato=Math.max(s.fiato,-8)}}
+ if(a===33){s.sosta=(s.sosta??rand(4,12))-dt;if(s.sosta<-9)s.sosta=rand(10,22);const ferma=s.sosta<=0;
+  if(ferma){s.x=s.tx=x;s.vx=s.vy=0;s.y=s.ty=groundAt(x,s.depth)-fishClearance(s)*.6}s.sab=clamp((s.sab||0)+(ferma?dt*.5:-dt*3),0,1)}
+ if(a===34){const posti=state.items.filter(i=>i.kind==='sea-sponge');
+  if(!posti.length||s.state!=='swim'||s.hoop){s.tana=null;s.fuori=1;return}
+  if(!posti.includes(s.tana))s.tana=posti[Math.random()*posti.length|0];
+  const h=s.tana,tx=h.x,ty=h.y-h.bh*.8,p=60*dt;s.x=x+clamp(tx-x,-p,p);s.y=y+clamp(ty-y,-p,p);s.vx=s.vy=0;s.tx=tx;s.ty=ty;s.timer=5;s.tz=layerIndex(h.layer)*FISH_Z;
+  s.paura=Math.max(0,(s.paura||0)-dt);const giu=s.paura>0||S(performance.now()*.0007+s.t%9)<-.75;s.fuori=clamp((s.fuori??1)+(giu?-dt*4:dt*1.5),0,1)}};
+const origAmbDraw=drawFish;
+drawFish=function(ctx,s,now){FUORI=s.fuori??1;ORA=s;origAmbDraw(ctx,s,now);FUORI=1;ORA=null};
+
 const layerOver=(alpha)=>{const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.zIndex=1;c.style.opacity=alpha;document.getElementById('shade').after(c);return c};
 const bio=layerOver(1),fluo=layerOver(.4),FLUO=['sea-anem','sea-anem1','sea-anem2','sea-anem3','sea-coral','sea-soft','sea-ospite'];
 const halo=(b,x,y,r,c)=>{const q=b.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'rgba(40,160,255,0)');b.fillStyle=q;b.beginPath();b.arc(x,y,r,0,TAU);b.fill()};
@@ -642,7 +723,7 @@ requestAnimationFrame(glowLoop);
 
 const freshTools=TOOLS.slice(),freshCats=CATEGORIES.slice(),ids=CONFIG.fish.species.slice(first);
 const seaTools=[...freshTools.filter(t=>t.cat==='basic'||t.cat==='toys'||(t.cat==='decor'&&t.id!=='wood')),
- ...ids.map(p=>({id:'fish-'+p.id,label:p.name,sub:SPEC[p.art][1],cat:p.art<11?'fish':'invert'})),
+ ...ids.map(p=>({id:'fish-'+p.id,label:p.name,sub:SPEC[p.art][1],cat:p.art<11||p.art>28?'fish':'invert'})),
  ...walkers.map(p=>({id:'crit-'+p.id,label:p.name,sub:SPEC[p.art][1],cat:'invert'})),
  ...FAMIGLIE.map(([id,label,sub])=>({id:'sea-'+id,label,sub,cat:'reef'}))];
 const roomFor=(list)=>{let n=0;for(const p of list)for(let i=0,m=p.school?3:1;i<m&&hasRoom('fish');i++,n++)addFish(rand(150,W-150),rand(150,H*.8),CONFIG.fish.species.indexOf(p),randomDepth())};
@@ -653,36 +734,161 @@ const rocks=()=>{for(let i=0;i<4;i++)addItem('rock',pick(['back','mid']),rand(12
 const seaCats=[
  {id:'reef',label:'Reef',quick:[{label:'Barriera completa',fn:()=>{pushUndo();reefMix()}}]},
  {id:'decor',label:'Arredo',quick:[{label:'Arreda per me',fn:()=>{pushUndo();rocks()}}]},
- {id:'fish',label:'Pesci',quick:[{label:'Tutti i pesci',fn:()=>{pushUndo(true);roomFor(ids.filter(p=>p.art<11))}}]},
- {id:'invert',label:'Invertebrati',quick:[{label:'Tutti gli invertebrati',fn:()=>{pushUndo(true);roomFor(ids.filter(p=>p.art>=11));walk(2)}}]},
+ {id:'fish',label:'Pesci',quick:[{label:'Tutti i pesci',fn:()=>{pushUndo(true);roomFor(ids.filter(p=>p.art<11||p.art>28))}}]},
+ {id:'invert',label:'Invertebrati',quick:[{label:'Tutti gli invertebrati',fn:()=>{pushUndo(true);roomFor(ids.filter(p=>p.art>=11&&p.art<29));walk(2)}}]},
  freshCats.find(c=>c.id==='toys')];
 const oScape=randomScape,oPop=populateDefault,oMix=fishMix;
-randomScape=function(){if(!isSea())return oScape();restoreItems([]);state.selected=null;refreshSelUI();rocks();reefMix()};
-populateDefault=function(){if(!isSea())return oPop();roomFor(ids);walk(1)};
+randomScape=function(){if(type==='oceano'){restoreItems([]);return}if(!isSea())return oScape();restoreItems([]);state.selected=null;refreshSelUI();rocks();reefMix()};
+populateDefault=function(){if(type==='oceano'){for(const g_ of['squali','veloci','altri'])tutti(g_)();return}if(!isSea())return oPop();roomFor(ids);walk(1)};
 const oInv=invertMix;
 invertMix=function(){if(!isSea()){const all=CONFIG.critter.species.splice(firstC);try{oInv()}finally{CONFIG.critter.species.push(...all)}}};
 fishMix=function(){if(!isSea()){const all=CONFIG.fish.species.splice(first);try{oMix()}finally{CONFIG.fish.species.push(...all)}}};
 const freshBest=()=>freshBestList??=BESTIARY.slice(),freshGroups=['Pesci','Invertebrati','Anfibi','Piante'];let freshBestList,seaBestList;
 const scheda=(t,f,u)=>t+(u?'<br><small>Fonte: <a href="'+u+'" target="_blank" rel="noopener">'+f+'</a></small>':'');
 function seaBest(){if(seaBestList)return seaBestList;
- const L=[["palla", "Pesce palla", "Arothron", "Vari pesci palla Arothron sono velenosi da mangiare. Il pesce palla a macchie nere vive sulle barriere dell’Indo-Pacifico e si nutre di corallo vivo.", "Australian Museum", "https://australian.museum/blackspotted-pufferfish-arothron-nigropunctatus-bloch-schneider-1801"], ["pagliaccio", "Pesce pagliaccio", "Amphiprion", "Vive con un anemone ospite. In gruppo il più grande è la femmina: se muore, il maschio dominante cambia sesso e ne prende il posto.", "National Geographic (dati di G. Allen, Western Australian Museum)", "https://www.nationalgeographic.com/magazine/article/clownfish-anemone-symbiotic-relationship"], ["chirurgo-blu", "Chirurgo blu", "Paracanthurus hepatus", "Erbivoro. I giovani sono giallo vivo e diventano blu crescendo; può raggiungere 25-30 cm.", "Oregon Coast Aquarium", "https://aquarium.org/?p=18896"], ["chirurgo-giallo", "Chirurgo giallo", "Zebrasoma flavescens", "È un importante erbivoro delle barriere coralline, molto pescato alle Hawaii per gli acquari.", "NOAA, studio di E. Schemmel", "https://repository.library.noaa.gov/view/noaa/32596/noaa_32596_DS1.pdf"], ["angelo", "Pesce angelo imperatore", "Pomacanthus imperator", "Il giovane è blu scuro con cerchi bianchi e azzurri, l’adulto ha strisce gialle e blu. Cresce fino a circa 38 cm.", "Australian Museum", "https://australian.museum/emperor-angelfish-pomacanthus-imperator"], ["farfalla", "Pesce farfalla", "Chaetodontidae", "Molte specie hanno macchie o “falsi occhi”. Uno studio su 95 specie indica che sono comparsi di recente e cambiano facilmente nel corso dell’evoluzione.", "Kelley et al., Proceedings of the Royal Society B", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3619473"], ["mandarino", "Pesce mandarino", "Synchiropus splendidus", "Vive nel Pacifico occidentale. Non ha squame: è coperto da un muco maleodorante.", "Smithsonian Ocean", "https://ocean.si.edu/ocean-life/fish/mandarinfish-duo"], ["gramma", "Gramma reale", "Gramma loreto", "Studi sul comportamento descrivono la costruzione del nido e le cure parentali del maschio.", "FishBase, con riferimento ad Asoh e Yoshikawa 1996", "https://www.fishbase.org/summary/5281"], ["damigella", "Damigella blu", "Chrysiptera cyanea", "Piccola damigella di barriera, fino a 8,5 cm, con una fascia scura sul muso.", "Fishes of Australia", "https://fishesofaustralia.net.au/Home/species/334"], ["cardinale", "Cardinale di Banggai", "Pterapogon kauderni", "Vive solo alle isole Banggai, in Indonesia, ed è in pericolo di estinzione. Il maschio cova le uova in bocca.", "Georgia Aquarium", "https://georgiaaquarium.org/animal/banggai-cardinalfish/"], ["scorpione", "Pesce scorpione", "Pterois volitans", "Ha 13 spine velenose sulla pinna dorsale. È diventato invasivo in parti dell’Atlantico occidentale e dei Caraibi.", "Australian Museum", "https://australianmuseum.net.au/common-lionfish-pterois-volitans"], ["cavalluccio", "Cavalluccio marino", "Hippocampus", "È il maschio a portare la gravidanza, in una tasca sul ventre. Cambia colore per mimetizzarsi.", "NOAA", "https://oceanservice.noaa.gov/facts/seahorse.html"], ["murena", "Murena nastro", "Rhinomuraena quaesita", "I giovani sono neri, i maschi blu; le femmine diventano quasi del tutto gialle.", "FishBase", "https://nrm-fishbaselinux01.nrm.se/summary/SpeciesSummary.php?ID=8594"], ["medusa", "Medusa luminosa", "Pelagia noctiluca", "Il suo nome richiama la bioluminescenza. Se disturbata può lasciare una scia di muco luminoso.", "Smithsonian Ocean", "https://ocean.si.edu/node/109153"], ["polpo", "Polpo", "Octopoda", "Ha tre cuori: due spingono il sangue alle branchie, uno al resto del corpo. Vive in genere da uno a tre anni.", "National Wildlife Federation", "https://nwf.org/Educational-Resources/Wildlife-Guide/Invertebrates/Octopuses"], ["seppia", "Seppia", "Sepia", "Ha tre cuori e la pupilla a forma di W. Cambia colore grazie a cellule della pelle chiamate cromatofori.", "Smithsonian Ocean", "https://ocean.si.edu/node/109787"], ["nudibranco", "Nudibranco", "Nudibranchia", "Lumaca di mare senza conchiglia. Molte specie accumulano le sostanze tossiche delle spugne che mangiano e le segnalano con colori vivaci.", "Australian Museum", "https://australian.museum/learn/animals/molluscs/malacology-collection-defensive-colour-in-sea-slugs/"], ["stella", "Stella marina", "Asteroidea", "Cammina su centinaia di pedicelli mossi dall’acqua e molte specie rigenerano le braccia.", "Smithsonian Ocean", "https://ocean.si.edu/ocean-life/invertebrates/echinoderms"], ["riccio", "Riccio di mare", "Echinoidea", "La bocca ha cinque piastre mosse dalla “lanterna di Aristotele”.", "NOAA Ocean Exploration", "https://oceanexplorer.noaa.gov/explorations/03edge/logs/aug27/aug27.html"], ["paguro", "Paguro", "Paguroidea", "L’addome è molle e lo protegge dentro conchiglie vuote. Quando cresce deve cercarne una più grande.", "Australian Museum", "https://australianmuseum.net.au/Hermit-Crab"], ["pulitore", "Gambero pulitore", "Lysmata amboinensis e affini", "Mantiene una “stazione di pulizia” dove toglie ai pesci parassiti e tessuti morti, attirandoli con una danza dondolante.", "Queensland Museum", "https://www.museum.qld.gov.au/learn-and-discover/animals-of-queensland/crustaceans/cleaner-shrimps-and-allies"], ["mantide", "Gambero mantide", "Odontodactylus scyllarus", "Usa una clava per rompere i gusci di granchi e molluschi con colpi potentissimi.", "Natural History Museum, Londra", "https://www.nhm.ac.uk/discover/mantis-shrimps.html"], ["arlecchino", "Granchio arlecchino", "Lissocarcinus orbicularis", "Vive sui cetrioli di mare: lo attirano le saponine, sostanze che respingono molti altri animali.", "Caulier et al., Scientific Reports", "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6505676/"], ["calamaro", "Calamaro lucciola", "Watasenia scintillans", "Lungo pochi centimetri, ha centinaia di fotofori. In primavera risale a deporre le uova, famoso nella baia di Toyama.", "bioGraphic, California Academy of Sciences", "https://www.biographic.com/flashes-of-brilliance/"], ["quadrifoglio", "Medusa quadrifoglio", "Aurelia", "Le gonadi a ferro di cavallo si vedono al centro della campana. La sua puntura è lieve.", "Animal Diversity Web, University of Michigan", "https://animaldiversity.org/accounts/aurelia_labiata/"], ["criniera", "Medusa criniera di leone", "Cyanea capillata", "Si sposta soprattutto con le correnti, ma può salire e ridiscendere. La sua puntura è dolorosa.", "Oregon Coast Aquarium", "https://aquarium.org/animals/lions-mane-jellyfish/"], ["cubomedusa", "Cubomedusa", "Cubozoa", "Ha occhi complessi con lente, cornea e retina, pur non avendo un cervello. Il veleno di alcune specie può essere letale.", "Smithsonian Ocean", "https://ocean.si.edu/node/109805"], ["cassiopea", "Cassiopea", "Cassiopea", "La “medusa capovolta”. Nel suo muco ci sono piccole strutture urticanti, le cassiosome.", "National Aquarium", "https://aqua.org/stories/2022-12-05-jellyfish-confidential"], ["atolla", "Medusa abissale Atolla", "Atolla wyvillei", "Il rosso la rende quasi invisibile in profondità. Se attaccata accende girandole blu, un “antifurto” che può richiamare predatori più grandi.", "MBARI", "https://www.mbari.org/?p=83348"]].map(([id,name,latin,t,f,u])=>{const i=SPEC.findIndex(p=>p[0]===id),walk=id in WALK,sp='sea-'+id;return{id:(walk?'critter:':'fish:')+sp,sea:1,group:i<11||id==='cavalluccio'||id==='murena'?'Pesci':'Invertebrati',name,latin,type:walk?'critter':'fish',sp,scale:3/SPEC[i][2],facts:[],real:scheda(t,f,u),game:SPEC[i][1][0].toUpperCase()+SPEC[i][1].slice(1)+'.'}});
- const R=[["anem", "Anemoni", "Actiniaria", "Polipi ancorati al fondo, con tentacoli urticanti intorno alla bocca. Alcuni ospitano i pesci pagliaccio.", "Smithsonian Ocean", "https://ocean.si.edu/node/109363"], ["coral", "Coralli duri", "Scleractinia", "Colonie di polipi con uno scheletro di carbonato di calcio. In acque basse molti vivono grazie ad alghe simbionti, le zooxantelle.", "Smithsonian Ocean", "https://ocean.si.edu/node/109802"], ["soft", "Coralli molli", "Octocorallia", "I polipi hanno otto tentacoli e la colonia non costruisce il duro scheletro dei coralli costruttori.", "Smithsonian National Zoo", "https://nationalzoo.si.edu/index.php/animals/corals-and-sea-anemones-anthozoa"], ["gorg", "Gorgonie", "Octocorallia", "Hanno uno scheletro flessibile con un asse di gorgonina; i polipi hanno otto tentacoli.", "Florida Fish and Wildlife Research Institute", "https://myfwc.com/research/habitat/coral/news-information/what-are-corals/"], ["sponge", "Spugne", "Porifera", "Animali antichi: l’acqua che attraversa il corpo porta loro cibo e ossigeno.", "NOAA Ocean Exploration", "https://oceanexplorer.noaa.gov/?p=1817"]].concat([['fiori','Fiori di mare','Spirografo e giglio di mare','Informazioni non ancora inserite: non ho una fonte verificata.','','']]).map(([id,name,latin,t,f,u])=>({id:'plant:sea-'+id,sea:1,group:'Coralli e spugne',name,latin,type:'plant',kind:'sea-'+id,scale:1,facts:[],real:scheda(t,f,u),game:'Si aggiunge dalla categoria Reef.'}));
+ const L=[["tartaruga", "Tartaruga verde", "Chelonia mydas", "È un rettile: deve risalire in superficie per respirare. Mangia soprattutto alghe e piante marine.", "NOAA Fisheries", "https://fisheries.noaa.gov/species/green-turtle"],["razza", "Trigone a macchie blu", "Neotrygon kuhlii", "È stato osservato mentre si copre di sabbia lasciando fuori solo occhi e coda.", "Florida Museum", "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/bluespotted-stingray"],["bavosa", "Bavosa di Namiye", "Ecsenius namiyei", "Piccola e schiva, si appoggia su coralli e spugne e si infila nelle fessure se disturbata.", "Fishes of Australia", "https://fishesofaustralia.net.au/home/species/1904"],["pigmeo", "Cavalluccio pigmeo", "Hippocampus bargibanti", "Lungo circa 2 cm, vive sulle gorgonie e si mimetizza prendendone il colore.", "Oceana", "https://oceana.org/?p=15969"],
+["anguilla", "Anguilla giardiniera", "Heteroconger hassi", "Scava con la coda una tana nella sabbia e, se minacciata, ci si ritira dentro.", "Denver Zoo", "https://denverzoo.org/animals/spotted-garden-eel/"],
+["rasoio", "Pesce rasoio", "Aeoliscus strigatus", "Nuota in verticale a testa in giù, spesso in gruppo, e si rifugia tra i coralli o le spine dei ricci.", "Australian Museum", "https://australian.museum/learn/animals/fishes/razorfish-aeoliscus-strigatus-gunther-1860"],["palla", "Pesce palla", "Arothron", "Vari pesci palla Arothron sono velenosi da mangiare. Il pesce palla a macchie nere vive sulle barriere dell’Indo-Pacifico e si nutre di corallo vivo.", "Australian Museum", "https://australian.museum/blackspotted-pufferfish-arothron-nigropunctatus-bloch-schneider-1801"], ["pagliaccio", "Pesce pagliaccio", "Amphiprion", "Vive con un anemone ospite. In gruppo il più grande è la femmina: se muore, il maschio dominante cambia sesso e ne prende il posto.", "National Geographic (dati di G. Allen, Western Australian Museum)", "https://www.nationalgeographic.com/magazine/article/clownfish-anemone-symbiotic-relationship"], ["chirurgo-blu", "Chirurgo blu", "Paracanthurus hepatus", "Erbivoro. I giovani sono giallo vivo e diventano blu crescendo; può raggiungere 25-30 cm.", "Oregon Coast Aquarium", "https://aquarium.org/?p=18896"], ["chirurgo-giallo", "Chirurgo giallo", "Zebrasoma flavescens", "È un importante erbivoro delle barriere coralline, molto pescato alle Hawaii per gli acquari.", "NOAA, studio di E. Schemmel", "https://repository.library.noaa.gov/view/noaa/32596/noaa_32596_DS1.pdf"], ["angelo", "Pesce angelo imperatore", "Pomacanthus imperator", "Il giovane è blu scuro con cerchi bianchi e azzurri, l’adulto ha strisce gialle e blu. Cresce fino a circa 38 cm.", "Australian Museum", "https://australian.museum/emperor-angelfish-pomacanthus-imperator"], ["farfalla", "Pesce farfalla", "Chaetodontidae", "Molte specie hanno macchie o “falsi occhi”. Uno studio su 95 specie indica che sono comparsi di recente e cambiano facilmente nel corso dell’evoluzione.", "Kelley et al., Proceedings of the Royal Society B", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3619473"], ["mandarino", "Pesce mandarino", "Synchiropus splendidus", "Vive nel Pacifico occidentale. Non ha squame: è coperto da un muco maleodorante.", "Smithsonian Ocean", "https://ocean.si.edu/ocean-life/fish/mandarinfish-duo"], ["gramma", "Gramma reale", "Gramma loreto", "Studi sul comportamento descrivono la costruzione del nido e le cure parentali del maschio.", "FishBase, con riferimento ad Asoh e Yoshikawa 1996", "https://www.fishbase.org/summary/5281"], ["damigella", "Damigella blu", "Chrysiptera cyanea", "Piccola damigella di barriera, fino a 8,5 cm, con una fascia scura sul muso.", "Fishes of Australia", "https://fishesofaustralia.net.au/Home/species/334"], ["cardinale", "Cardinale di Banggai", "Pterapogon kauderni", "Vive solo alle isole Banggai, in Indonesia, ed è in pericolo di estinzione. Il maschio cova le uova in bocca.", "Georgia Aquarium", "https://georgiaaquarium.org/animal/banggai-cardinalfish/"], ["scorpione", "Pesce scorpione", "Pterois volitans", "Ha 13 spine velenose sulla pinna dorsale. È diventato invasivo in parti dell’Atlantico occidentale e dei Caraibi.", "Australian Museum", "https://australianmuseum.net.au/common-lionfish-pterois-volitans"], ["cavalluccio", "Cavalluccio marino", "Hippocampus", "È il maschio a portare la gravidanza, in una tasca sul ventre. Cambia colore per mimetizzarsi.", "NOAA", "https://oceanservice.noaa.gov/facts/seahorse.html"], ["murena", "Murena nastro", "Rhinomuraena quaesita", "I giovani sono neri, i maschi blu; le femmine diventano quasi del tutto gialle.", "FishBase", "https://nrm-fishbaselinux01.nrm.se/summary/SpeciesSummary.php?ID=8594"], ["medusa", "Medusa luminosa", "Pelagia noctiluca", "Il suo nome richiama la bioluminescenza. Se disturbata può lasciare una scia di muco luminoso.", "Smithsonian Ocean", "https://ocean.si.edu/node/109153"], ["polpo", "Polpo", "Octopoda", "Ha tre cuori: due spingono il sangue alle branchie, uno al resto del corpo. Vive in genere da uno a tre anni.", "National Wildlife Federation", "https://nwf.org/Educational-Resources/Wildlife-Guide/Invertebrates/Octopuses"], ["seppia", "Seppia", "Sepia", "Ha tre cuori e la pupilla a forma di W. Cambia colore grazie a cellule della pelle chiamate cromatofori.", "Smithsonian Ocean", "https://ocean.si.edu/node/109787"], ["nudibranco", "Nudibranco", "Nudibranchia", "Lumaca di mare senza conchiglia. Molte specie accumulano le sostanze tossiche delle spugne che mangiano e le segnalano con colori vivaci.", "Australian Museum", "https://australian.museum/learn/animals/molluscs/malacology-collection-defensive-colour-in-sea-slugs/"], ["stella", "Stella marina", "Asteroidea", "Cammina su centinaia di pedicelli mossi dall’acqua e molte specie rigenerano le braccia.", "Smithsonian Ocean", "https://ocean.si.edu/ocean-life/invertebrates/echinoderms"], ["riccio", "Riccio di mare", "Echinoidea", "La bocca ha cinque piastre mosse dalla “lanterna di Aristotele”.", "NOAA Ocean Exploration", "https://oceanexplorer.noaa.gov/explorations/03edge/logs/aug27/aug27.html"], ["paguro", "Paguro", "Paguroidea", "L’addome è molle e lo protegge dentro conchiglie vuote. Quando cresce deve cercarne una più grande.", "Australian Museum", "https://australianmuseum.net.au/Hermit-Crab"], ["pulitore", "Gambero pulitore", "Lysmata amboinensis e affini", "Mantiene una “stazione di pulizia” dove toglie ai pesci parassiti e tessuti morti, attirandoli con una danza dondolante.", "Queensland Museum", "https://www.museum.qld.gov.au/learn-and-discover/animals-of-queensland/crustaceans/cleaner-shrimps-and-allies"], ["mantide", "Gambero mantide", "Odontodactylus scyllarus", "Usa una clava per rompere i gusci di granchi e molluschi con colpi potentissimi.", "Natural History Museum, Londra", "https://www.nhm.ac.uk/discover/mantis-shrimps.html"], ["arlecchino", "Granchio arlecchino", "Lissocarcinus orbicularis", "Vive sui cetrioli di mare: lo attirano le saponine, sostanze che respingono molti altri animali.", "Caulier et al., Scientific Reports", "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6505676/"], ["calamaro", "Calamaro lucciola", "Watasenia scintillans", "Lungo pochi centimetri, ha centinaia di fotofori. In primavera risale a deporre le uova, famoso nella baia di Toyama.", "bioGraphic, California Academy of Sciences", "https://www.biographic.com/flashes-of-brilliance/"], ["quadrifoglio", "Medusa quadrifoglio", "Aurelia", "Le gonadi a ferro di cavallo si vedono al centro della campana. La sua puntura è lieve.", "Animal Diversity Web, University of Michigan", "https://animaldiversity.org/accounts/aurelia_labiata/"], ["criniera", "Medusa criniera di leone", "Cyanea capillata", "Si sposta soprattutto con le correnti, ma può salire e ridiscendere. La sua puntura è dolorosa.", "Oregon Coast Aquarium", "https://aquarium.org/animals/lions-mane-jellyfish/"], ["cubomedusa", "Cubomedusa", "Cubozoa", "Ha occhi complessi con lente, cornea e retina, pur non avendo un cervello. Il veleno di alcune specie può essere letale.", "Smithsonian Ocean", "https://ocean.si.edu/node/109805"], ["cassiopea", "Cassiopea", "Cassiopea", "La “medusa capovolta”. Nel suo muco ci sono piccole strutture urticanti, le cassiosome.", "National Aquarium", "https://aqua.org/stories/2022-12-05-jellyfish-confidential"], ["atolla", "Medusa abissale Atolla", "Atolla wyvillei", "Il rosso la rende quasi invisibile in profondità. Se attaccata accende girandole blu, un “antifurto” che può richiamare predatori più grandi.", "MBARI", "https://www.mbari.org/?p=83348"]].map(([id,name,latin,t,f,u])=>{const i=SPEC.findIndex(p=>p[0]===id),walk=id in WALK,sp='sea-'+id;return{id:(walk?'critter:':'fish:')+sp,sea:1,group:id==='tartaruga'?'Rettili':i<11||i>28||id==='cavalluccio'||id==='murena'?'Pesci':'Invertebrati',name,latin,type:walk?'critter':'fish',sp,scale:3/SPEC[i][2],facts:[],real:scheda(t,f,u),game:SPEC[i][1][0].toUpperCase()+SPEC[i][1].slice(1)+'.'}});
+ const R=[['vent','Alghe a ventaglio','Padina, Halimeda','Informazioni non ancora inserite: non ho una fonte verificata.','',''],["anem", "Anemoni", "Actiniaria", "Polipi ancorati al fondo, con tentacoli urticanti intorno alla bocca. Alcuni ospitano i pesci pagliaccio.", "Smithsonian Ocean", "https://ocean.si.edu/node/109363"], ["coral", "Coralli duri", "Scleractinia", "Colonie di polipi con uno scheletro di carbonato di calcio. In acque basse molti vivono grazie ad alghe simbionti, le zooxantelle.", "Smithsonian Ocean", "https://ocean.si.edu/node/109802"], ["soft", "Coralli molli", "Octocorallia", "I polipi hanno otto tentacoli e la colonia non costruisce il duro scheletro dei coralli costruttori.", "Smithsonian National Zoo", "https://nationalzoo.si.edu/index.php/animals/corals-and-sea-anemones-anthozoa"], ["gorg", "Gorgonie", "Octocorallia", "Hanno uno scheletro flessibile con un asse di gorgonina; i polipi hanno otto tentacoli.", "Florida Fish and Wildlife Research Institute", "https://myfwc.com/research/habitat/coral/news-information/what-are-corals/"], ["sponge", "Spugne", "Porifera", "Animali antichi: l’acqua che attraversa il corpo porta loro cibo e ossigeno.", "NOAA Ocean Exploration", "https://oceanexplorer.noaa.gov/?p=1817"]].concat([['fiori','Fiori di mare','Spirografo e giglio di mare','Informazioni non ancora inserite: non ho una fonte verificata.','','']]).map(([id,name,latin,t,f,u])=>({id:'plant:sea-'+id,sea:1,group:'Coralli e spugne',name,latin,type:'plant',kind:'sea-'+id,scale:1,facts:[],real:scheda(t,f,u),game:'Si aggiunge dalla categoria Reef.'}));
  return seaBestList=L.concat(R)}
-function libro(){freshBest();BESTIARY.splice(0,BESTIARY.length,...(isSea()?seaBest():freshBestList));BEST_GROUPS.splice(0,BEST_GROUPS.length,...(isSea()?['Pesci','Invertebrati','Coralli e spugne']:freshGroups));currentEntry=null}
-function menus(){libro();TOOLS.splice(0,TOOLS.length,...(isSea()?seaTools:freshTools));CATEGORIES.splice(0,CATEGORIES.length,...(isSea()?seaCats:freshCats));state.cat=isSea()?'reef':'plants'}
+function libro(){freshBest();BESTIARY.splice(0,BESTIARY.length,...(type==='oceano'?oceanBest:isSea()?seaBest():freshBestList));BEST_GROUPS.splice(0,BEST_GROUPS.length,...(type==='oceano'?['Pesci']:isSea()?['Pesci','Rettili','Invertebrati','Coralli e spugne']:freshGroups));currentEntry=null}
+function menus(){libro();TOOLS.splice(0,TOOLS.length,...(type==='oceano'?oceanTools:isSea()?seaTools:freshTools));CATEGORIES.splice(0,CATEGORIES.length,...(type==='oceano'?oceanCats:isSea()?seaCats:freshCats));state.cat=type==='oceano'?'squali':isSea()?'reef':'plants'}
 function hide(){const off={water:['tannini','verde'],sand:['soil','fiume'],backdrop:['radici','giungla']};
- for(const[k,v]of Object.entries(off))for(const id of v)document.querySelectorAll(`#${k}Chips [data-id="${id}"]`).forEach(b=>b.hidden=isSea());
- document.querySelectorAll('[data-pick]').forEach(b=>b.hidden=isSea()&&b.dataset.pick!=='fish')}
+ for(const[k,v]of Object.entries(off))for(const id of v)document.querySelectorAll(`#${k}Chips [data-id="${id}"]`).forEach(b=>b.hidden=type!=='dolce');
+ document.querySelectorAll('[data-pick]').forEach(b=>b.hidden=type!=='dolce'&&b.dataset.pick!=='fish')}
 function setType(t){const changed=t!==type;type=t;localStorage.setItem(TYPE_KEY,t);menus();buildToolPalette();selectTool('move');hide();
- if(changed||fresh){undoStack.length=0;state.water=isSea()?'profonda':CONFIG.water.default;state.sand=isSea()?'corallina':CONFIG.sand.default;state.backdrop=isSea()?'sfumato':CONFIG.backdrop.default;tintCache.clear();rebuildSand();syncLookUI();refreshChips()}
+ if(changed||fresh){undoStack.length=0;state.water=type!=='dolce'?'profonda':CONFIG.water.default;state.sand=type!=='dolce'?'corallina':CONFIG.sand.default;state.backdrop=type==='oceano'?'nessuno':type==='marino'?'sfumato':CONFIG.backdrop.default;tintCache.clear();rebuildSand();syncLookUI();refreshChips()}
  fresh=false;save()}
 const box=document.createElement('dialog');box.style.cssText='border:0;border-radius:14px;padding:24px;max-width:320px;background:var(--panel);color:var(--ink);text-align:center';
-box.innerHTML='<h2 tabindex="-1" autofocus style="outline:none">Che acquario vuoi?</h2><p>La vasca è vuota: scegli l’acqua.</p><button type="button" class="btn primary" style="width:130px" data-t="dolce">Acqua dolce</button> <button type="button" class="btn primary" style="width:130px" data-t="marino">Marino</button>';
+box.innerHTML='<h2 tabindex="-1" autofocus style="outline:none">Che acquario vuoi?</h2><p>La vasca è vuota: scegli l’acqua.</p><button type="button" class="btn primary" style="width:130px" data-t="dolce">Acqua dolce</button> <button type="button" class="btn primary" style="width:130px" data-t="marino">Marino</button> <button type="button" class="btn primary" style="width:130px" data-t="oceano">Alto mare</button>';
 document.body.appendChild(box);
 box.addEventListener('cancel',e=>e.preventDefault());
 box.onclick=e=>{const t=e.target.dataset.t;if(t){box.close();setType(t)}};
 let wasEmpty=false;
 const watch=()=>{const e=isTankEmpty();if(e&&!wasEmpty&&!box.open)box.showModal();wasEmpty=e};
+/* Alto mare e pluviali. forma: t tonno, s squalo, h martello, b spada, v vela, d alto, l lungo, o carangide, m manta, r razza, u luna, f volante, k remora */
+const OCEANO=`Squalo bianco,Carcharodon carcharias,s,567,89a,eee,0,2.6
+Squalo tigre,Galeocerdo cuvier,s,566,899,eed,1,2.5
+Squalo mako,Isurus oxyrinchus,s,147,48c,eef,0,2.3
+Verdesca,Prionace glauca,s,136,37b,def,0,2.3
+Squalo seta,Carcharhinus falciformis,s,554,887,ddc,0,2.2
+Squalo longimano,Carcharhinus longimanus,s,653,a86,eed,0,2.3
+Squalo volpe,Alopias vulpinus,s,345,678,eee,0,2.4
+Squalo balena,Rhincodon typus,s,245,468,cdd,2,2.8
+Squalo elefante,Cetorhinus maximus,s,443,776,bba,0,2.7
+Smeriglio,Lamna nasus,s,345,567,eee,0,2.1
+Squalo grigio,Carcharhinus plumbeus,s,655,987,eed,0,2
+Squalo martello smerlato,Sphyrna lewini,h,665,998,eed,0,2.3
+Grande squalo martello,Sphyrna mokarran,h,554,876,ddc,0,2.5
+Squalo martello comune,Sphyrna zygaena,h,455,788,eee,0,2.3
+Manta gigante,Mobula birostris,m,123,234,eee,0,2.7
+Manta di barriera,Mobula alfredi,m,222,345,ddd,2,2.5
+Mobula mediterranea,Mobula mobular,m,235,457,dde,0,2
+Trigone viola,Pteroplatytrygon violacea,r,324,546,879,0,1.5
+Aquila di mare maculata,Aetobatus narinari,r,234,345,eee,2,2
+Pesce luna,Mola mola,u,678,9ab,dde,2,2.4
+Pesce luna coda appuntita,Masturus lanceolatus,u,567,89a,cdd,0,2.3
+Pesce spada,Xiphias gladius,b,235,568,cde,0,2.3
+Marlin blu,Makaira nigricans,v,126,26a,dee,1,2.4
+Marlin nero,Istiompax indica,b,124,357,ccd,0,2.4
+Marlin striato,Kajikia audax,b,236,47a,dde,1,2.2
+Pesce vela,Istiophorus platypterus,v,138,38b,cde,1,2.1
+Aguglia imperiale,Tetrapturus belone,b,246,58a,dee,0,1.8
+Tonno rosso,Thunnus thynnus,t,135,468,dde,4,2.1
+Tonno pinna gialla,Thunnus albacares,t,146,6a8,eee,4,1.8
+Tonno obeso,Thunnus obesus,t,135,579,dde,4,1.8
+Alalunga,Thunnus alalunga,t,147,69b,eef,0,1.4
+Tonno pinna nera,Thunnus atlanticus,t,234,678,ddd,0,1.2
+Tonnetto striato,Katsuwonus pelamis,t,235,579,eef,3,1
+Alletterato,Euthynnus alletteratus,t,145,68a,eee,3,1.1
+Tombarello,Auxis thazard,t,234,568,dde,3,.9
+Palamita,Sarda sarda,t,257,79b,eee,3,1.1
+Sgombro,Scomber scombrus,t,165,7ab,eee,1,.8
+Lanzardo,Scomber colias,t,475,9bb,eee,2,.8
+Wahoo,Acanthocybium solandri,l,147,58b,dde,1,1.8
+Barracuda,Sphyraena barracuda,l,465,abb,eee,1,1.7
+Barracuda boccagialla,Sphyraena viridensis,l,564,aa8,eed,1,1.3
+Aguglia,Belone belone,l,176,8cb,eee,0,1
+Costardella,Scomberesox saurus,l,157,8bc,eef,0,.8
+Lampuga,Coryphaena hippurus,d,176,db2,fe8,2,1.7
+Lampuga pompilus,Coryphaena equiselis,d,165,9b5,eda,2,1.2
+Pesce re,Lampris guttatus,d,357,d55,e99,2,2
+Fanfaro,Naucrates ductor,o,246,9ab,dee,1,.9
+Ricciola,Seriola dumerili,o,465,ab9,eee,0,1.6
+Ricciola australe,Seriola lalandi,o,255,8aa,eee,4,1.6
+Seriola del Pacifico,Seriola rivoliana,o,554,a97,edd,0,1.4
+Carango gigante,Caranx ignobilis,o,345,89a,cdd,2,1.8
+Carango occhione,Caranx sexfasciatus,o,245,9ab,eee,0,1.2
+Carango pinna blu,Caranx melampygus,o,167,6aa,dee,2,1.3
+Leccia,Lichia amia,o,354,9a9,eee,0,1.6
+Sugarello,Trachurus trachurus,o,365,abb,eee,0,.8
+Corridore arcobaleno,Elagatis bipinnulata,o,176,dc4,eee,3,1.3
+Sardina,Sardina pilchardus,o,267,bcd,eef,0,.6
+Acciuga,Engraulis encrasicolus,l,256,abc,eee,3,.55
+Aringa,Clupea harengus,o,247,abd,eef,0,.7
+Pesce castagna,Brama brama,d,223,556,889,0,1.1
+Cernia di fondale,Polyprion americanus,d,333,556,99a,0,1.7
+Pesce volante,Exocoetus volitans,f,135,79c,eef,0,.8
+Rondine di mare,Cheilopogon heterurus,f,246,8ac,eee,0,.9
+Remora,Remora remora,k,333,556,889,0,1`.split('\n').map(r=>r.split(','));
+const PLUVIALI=[['Arapaima','Arapaima gigas','l','354','687','c98',4,2.5,{aria:1}],['Arowana argentata','Osteoglossum bicirrhosum','l','687','bcb','eed',2,2,{salta:1}],['Razza di fiume','Potamotrygon motoro','r','432','765','ba8',2,1.6,{sabbia:1}]];
+const oltre=[];
+const FORME={t:[25,11,10,13,9,.2,8],s:[30,8,7,0,0,0,12],h:[30,8,7,0,0,0,12],b:[27,8,7,13,9,.2,9],v:[27,8,7,13,9,.2,22],d:[24,15,10,12,10,.3,6],l:[30,6,5,9,8,.4,5],o:[22,11,10,11,10,.2,6],u:[18,21,21,0,0,0,22],f:[22,6,6,11,11,.3,5],k:[24,5,5,7,7,.6,3]};
+function oceanico(sp,s,P){const[,,f,bk,md,bl,pat]=sp,back='#'+bk,mid='#'+md,belly='#'+bl,w=S(T*(f==='s'||f==='h'?3.5:5))*2;
+ const punti=(n,c,x,y,a,b,r)=>{for(let i=0;i<n;i++)dot(x+(i*37%101)/101*a,y+(i*53%97)/97*b,r,c)};
+ if(f==='m'){const a=S(T*1.6)*9;taper([-18,0],[-28,1],[-36,w],[-44,w*2],3,.6,back);
+  shape(`M16 -4Q4 -8 -2 ${-28-a}Q-12 -10 -20 0Q-12 8 0 8Q12 7 16 2Z`,lg(20,back,mid,back));shape(`M10 1Q2 4 -6 ${24+a}Q-12 8 -20 0Z`,mid);
+  g.save();g.translate(-3,-8);ov(0,0,7,3,belly,-.5,0);pat&&punti(14,belly,-10,-8,22,12,1);g.restore();shape('M14 -5l9 -3 -4 6Z',back);shape('M15 2l9 3 -8 1Z',mid);eye(13,-2,1.6);return}
+ if(f==='r'){taper([-16,1],[-28,2],[-36,w],[-48,w*2],3,.6,mid);const c=`M22 1C14 -8 4 ${-12-w} -6 ${-10-w}C-14 -8 -18 -2 -18 2C-16 8 -8 ${12+w} 2 ${10+w}C10 9 18 6 22 1Z`;shape(c,lg(12,back,mid,belly));
+  g.save();g.clip(new Path2D(c));if(pat)for(let i=0;i<13;i++){const x=-13+i*29%31,y=-7+i*11%15;ov(x,y,2.4,1.9,belly,0,0);ov(x,y,1.2,1,mid,0,0)}g.restore();eye(13,-4,1.8);eye(13,3,1.8);
+  const q=s?.sab||0;if(q){g.globalAlpha=q;ov(-2,4,22,7,'#cbb48c',0,0);punti(50,'#8a7450',-22,0,40,10,.9);g.globalAlpha=1}return}
+ const[a,ht,hb,sp_,tl,fk,dh]=FORME[f],sq=f==='s'||f==='h';
+ if(f==='u'){shape(`M-4 -16Q${-9+w} -38 -13 ${-36}Q-12 -22 -12 -15Z`,mid);shape(`M-4 16Q${-9-w} 38 -13 36Q-12 22 -12 15Z`,mid);
+  const c='M18 1C17 -12 6 -19 -4 -18C-12 -16 -15 -10 -15 0C-15 10 -12 16 -4 18C6 19 17 13 18 1Z';shape(c,lg(19,back,mid,belly));
+  for(let y=-12;y<14;y+=5)ov(-15,y,3,3,mid);if(pat){g.save();g.clip(new Path2D(c));punti(30,'rgba(255,255,255,.4)',-14,-16,30,32,1.2);g.restore()}eye(9,-4,2.8);st('M18 3q-2 1 -3 0','#222',1);ov(0,3,3,5,back,.4);return}
+ if(sq){const lungo=sp[0]==='Squalo volpe'?2:1;shape(`M${-a+3} -2Q${-a-7} -6 ${-a-13*lungo} ${-15*lungo+w}Q${-a-7} -3 ${-a-6} ${w*.6}L${-a-9} ${8+w}Q${-a-3} 4 ${-a+3} 2Z`,back)}
+ else fishTail(Object.assign(g,{fillStyle:pat===4?'#d8b020':back}),-a+2,w,sp_,tl,fk);
+ if(f==='v')shape(`M12 ${-ht+1}Q6 ${-ht-dh} -6 ${-ht-dh*.8}Q-14 ${-ht-7} -18 ${-ht*.5}L0 ${-ht+2}Z`,back,.9);
+ else if(f==='d'&&sp[0].startsWith('Lampuga'))shape(`M18 ${-ht*.7}Q10 ${-ht-dh} -20 -5L-4 ${-ht*.6}Z`,back);
+ else shape(`M6 ${-ht+1.5}Q0 ${-ht-dh} ${sq?-6:-4} ${-ht-dh}Q-5 ${-ht-2} -9 ${-ht*.8}Z`,back);
+ shape(`M-6 ${hb-2}L-13 ${hb+5} -13 ${hb*.6}Z`,mid);
+ const c=`M${a} 1C${a*.75} ${-ht*.8} ${a*.3} ${-ht*1.1} 0 ${-ht}C${-a*.45} ${-ht*.85} ${-a*.75} -3 ${-a} -2L${-a} 2C${-a*.7} 3 ${-a*.4} ${hb} ${a*.1} ${hb}C${a*.6} ${hb} ${a*.85} 4 ${a} 1Z`;
+ shape(c,lg(ht,back,back,mid,belly));g.save();g.clip(new Path2D(c));
+ if(pat===1)for(let x=-a+8;x<a-10;x+=6)st(`M${x} ${-ht}q-2 ${ht*.6} 1 ${ht*1.2}`,'rgba(10,20,40,.35)',1.8);
+ if(pat===2)punti(34,sp[0]==='Squalo balena'||f==='d'?'rgba(255,255,255,.75)':'rgba(20,40,70,.5)',-a+4,-ht,a*1.6,ht*1.4,1);
+ if(pat===3)for(let i=0;i<4;i++)st(`M${-a} ${i*2.6-1}Q0 ${i*3} ${a*.45} ${i*2.4}`,'rgba(10,20,40,.4)',1);
+ ov(4,-ht*.5,a*.5,ht*.14,'rgba(255,255,255,.25)',0,0);g.restore();
+ if(pat===4)for(let i=0;i<5;i++)for(const d of[-1,1]){const x=-a+4+i*3.4,y=d*(3+i*.9);shape(`M${x} ${y}l-3 ${d*3} 4 ${-d}Z`,'#f0c828')}
+ if(f==='f'){const b=S(T*9)*3;shape(`M8 0Q-6 ${-20+b} -22 ${-22+b}Q-14 -6 -2 2Z`,mid,.75);for(let i=0;i<5;i++)st(`M6 0L${-18+i*3} ${-18+b+i*2}`,back,.5)}
+ else shape(`M8 2Q${sq?-2:2} ${hb+(sq?11:3)} ${sp[0]==='Alalunga'?-20:-6} ${hb+(sq?9:2)}Q0 ${hb*.5} 2 2Z`,sq?back:mid,.95);
+ if(f==='b'||f==='v')taper([a-2,0],[a+6,0],[a+14,0],[a+22,0],3,.6,back);
+ if(f==='l'&&(sp[0]==='Aguglia'||sp[0]==='Costardella'))taper([a-2,1],[a+4,1],[a+10,1],[a+15,1],2,.5,mid);
+ if(sq)for(let i=0;i<4;i++)st(`M${a*.38-i*2.5} -2q-1.5 3 0 6`,'rgba(0,0,0,.35)',.7);
+ if(f==='k')for(let i=0;i<8;i++)st(`M${a*.8-i*2.2} ${-ht*.95}l-1 2`,'#aaa',.8);
+ if(f==='h'){shape(`M${a-6} -3L${a+2} -10Q${a+7} -9 ${a+4} -5L${a+1} 0 ${a+4} 5Q${a+6} 9 ${a+1} 8L${a-6} 3Z`,back);eye(a+3,-7.5,1.6)}else eye(a*.72,-ht*.2,f==='d'?2.6:2);
+ st(`M${a-1} 3q-4 2 -8 1`,'rgba(20,20,30,.6)',.8)}
+const registraOc=(sp,extra,pref,i)=>{const id=pref+i,grey={back:'#888888',body:'#888888',belly:'#888888',fin:'#888888'},size=+sp[7],fondo=extra.sabbia;
+ const P={id,name:sp[0],kind:id,oc:sp,size,speed:size<1?[35,60]:[18,40],weight:0,zone:fondo?[.9,1]:[.15,.75],school:size<1,bottom:fondo,...extra,bodies:[grey],patterns:[{kind:'plain',weight:1}]};
+ CONFIG.fish.species.push(P);FISH_SHAPES[id]={L:60,hT:10,hB:10,tail:[9,10,.6],eye:[20,-2,2],ring:'#e8eef2',wag:1};HINTS['fish-'+id]='Clicca nella vasca per aggiungere: '+P.name+'.';return P};
+const gruppo=sp=>'shmr'.includes(sp[2])?'squali':'bvtl'.includes(sp[2])?'veloci':'altri';
+const voce=(P,sea)=>({id:'fish:'+P.id,sea,group:'Pesci',name:P.name,latin:P.oc[1],type:'fish',sp:P.id,scale:2.4/P.size,facts:[],real:'Informazioni non ancora inserite: non ho una fonte verificata.',game:P.aria?'Risale a respirare.':P.salta?'Scatta in superficie per prendere insetti.':P.sabbia?'Si copre di sabbia.':'Vive in '+(sea?'alto mare.':'vasca.')});
+const oceanTools=[...freshTools.filter(t=>t.cat==='basic'||t.cat==='toys')],oceanBest=[];
+OCEANO.forEach((sp,i)=>{const P=registraOc(sp,{manta:sp[2]==='m',luna:sp[2]==='u',remora:sp[2]==='k'},'oc-',i);oltre.push(P);oceanTools.push({id:'fish-'+P.id,label:P.name,sub:sp[1],cat:gruppo(sp)});oceanBest.push(voce(P,1))});
+PLUVIALI.forEach((sp,i)=>{const P=registraOc(sp,sp[8],'pl-',i);freshTools.push({id:'fish-'+P.id,label:P.name,sub:'pluviale',cat:'fish'});BESTIARY.push(voce(P))});
+const tutti=g_=>()=>{pushUndo(true);for(const P of oltre)if(gruppo(P.oc)===g_&&hasRoom('fish'))addFish(rand(150,W-150),rand(100,H*.7),CONFIG.fish.species.indexOf(P),randomDepth())};
+const oceanCats=[['squali','Squali e razze'],['veloci','Predatori veloci'],['altri','Altri pesci']].map(([id,label])=>({id,label,quick:[{label:'Aggiungi il gruppo',fn:tutti(id)}]})).concat(freshCats.find(c=>c.id==='toys'));
+const origOcDraw=drawFish;
+drawFish=function(ctx,s,now){const P=CONFIG.fish.species[s.sp];if(!P.oc)return origOcDraw(ctx,s,now);
+ const k=s.size*dScale(s),fl=Math.abs(s.flip)<.05?.05:s.flip;g=ctx;T=now*.001+s.t%10;g.save();g.translate(s.x,s.y);g.rotate((s.tilt||0)*.5+(s.giro||0)*(fl<0?-1:1));g.scale(fl*k,k);g.lineJoin='round';oceanico(P.oc,s,P);g.restore();g.globalAlpha=1};
+const origOcUp=updateFish;
+updateFish=function(s,dt){const x=s.x,y=s.y;origOcUp(s,dt);const P=CONFIG.fish.species[s.sp];if(!P.oc||s.state!=='swim')return;
+ s.ciclo=(s.ciclo??rand(5,25))-dt;const su=H*.13,sale=()=>{s.y=s.ty=Math.max(su,y-60*dt);s.timer=5};
+ if(P.aria||P.salta||P.luna){if(s.ciclo<=0){sale();if(s.y<=su&&Math.random()<dt*4)bubble(s.x,s.y-12,2+Math.random()*3)}if(s.ciclo<(P.salta?-6:-14))s.ciclo=rand(20,40);
+  s.giro=P.luna?clamp((s.giro||0)+(s.ciclo<=0&&s.y<=su+5?dt:-dt),0,1.35):0}
+ if(P.manta){if(s.ciclo<=0)s.giro=(s.giro||0)-dt*1.6;if(s.giro<=-TAU){s.giro=0;s.ciclo=rand(15,35)}}
+ if(P.sabbia){if(s.ciclo<-9)s.ciclo=rand(10,22);const ferma=s.ciclo<=0;if(ferma){s.x=s.tx=x;s.vx=s.vy=0;s.y=s.ty=groundAt(x,s.depth)-fishClearance(s)*.6}s.sab=clamp((s.sab||0)+(ferma?dt*.5:-dt*3),0,1)}
+ if(P.remora){const h=state.fish.find(o=>CONFIG.fish.species[o.sp].oc?.[2]==='s'||CONFIG.fish.species[o.sp].oc?.[2]==='h');if(h){const k=h.size*dScale(h);s.x=x+clamp(h.x-x,-120*dt,120*dt);s.y=y+clamp(h.y+11*k-y,-120*dt,120*dt);s.vx=s.vy=0;s.tx=s.x;s.ty=s.y;s.flip=h.flip;s.tz=h.depth*FISH_Z;s.timer=5}}};
+
 menus();
 window.marineStart=()=>{hide();if(fresh){for(const A of Object.values(ANIMALS))A.list().length=0;restoreItems([]);refreshStats()}watch();setInterval(watch,500)};
 };
