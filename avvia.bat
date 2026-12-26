@@ -13,8 +13,8 @@ if not exist "%PY%" goto errore
 type nul > "%ENV%\pronto"
 
 :avvia
-start "" "%ENV%\Scripts\pythonw.exe" "%~dp0wallpaper_html.py"
-exit /b
+rem tutto su una riga: l'aggiornamento puo' riscrivere questo file mentre e' in esecuzione
+"%ENV%\Scripts\python.exe" "%~dp0aggiorna.py" & start "" "%ENV%\Scripts\pythonw.exe" "%~dp0wallpaper_html.py" & exit /b
 
 :errore
 echo.
