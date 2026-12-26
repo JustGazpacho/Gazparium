@@ -1,7 +1,7 @@
 (() => {
 const KEY = 'aquarium-toys-v1', tank = document.getElementById('tank');
-const DEF = { sub: { y: 0.3, r: 100 }, chest: { y: 0.93, r: 60 }, hoop: { y: 0.55, r: 80 }, volcano: { y: 0.92, r: 100 } };
-const GROUND = { chest: { layer: 'front', size: 1, half: 46 }, volcano: { layer: 'back', size: 3, half: 105 } };
+const DEF = { sub: { y: 0.3, r: 100 }, chest: { y: 0.93, r: 60 }, hoop: { y: 0.55, r: 80 }, volcano: { y: 0.92, r: 100 }, shell: { y: 0.93, r: 60 } };
+const GROUND = { chest: { layer: 'front', size: 1, half: 46 }, volcano: { layer: 'back', size: 3, half: 105 }, shell: { layer: 'front', size: 1, half: 46 } };
 let toys = [], drag = null, last = 0, hoopWait = 3, clock = 0;
 const glowLayer = document.createElement('canvas'), scratch = document.createElement('canvas');
 glowLayer.id = 'layer-glow'; glowLayer.setAttribute('aria-hidden', 'true'); document.getElementById('shade').after(glowLayer);
@@ -113,6 +113,18 @@ const DRAW = {
     }
     g.fillStyle = '#d4a332'; g.fillRect(-46, edge - 2, 92, 4); g.fillRect(-4, edge - 1, 8, 8 * Math.max(0, Math.cos(a)));
     g.fillRect(-9, -33, 18, 17); oval(g, '#3c220f', 0, -26, 3, 3); g.fillStyle = '#3c220f'; g.fillRect(-1.5, -26, 3, 7);
+  },
+  shell(g, t) {
+    const p = t.open || 0;
+    const valve = (dy, h, c, line) => {
+      g.beginPath(); g.moveTo(-48, dy);
+      for (let i = 0; i < 6; i++) g.quadraticCurveTo(-40 + i * 16, dy + h * (i > 0 && i < 5 ? 1.25 : 1), -32 + i * 16, dy + h * Math.sin(Math.PI * (i + 1) / 6));
+      g.fillStyle = c; g.fill(); g.strokeStyle = line; g.lineWidth = 1.5; g.stroke();
+      for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(0, dy); g.lineTo(-48 + i * 16, dy + h * 0.85); g.stroke(); }
+    };
+    valve(-18 - p * 6, -20 - p * 30, p > 0.3 ? '#e8c8d8' : '#b08aa0', '#80607a');
+    if (p) { oval(g, '#6a3a78', 0, -16, 38, 6 * p); oval(g, '#e8e4f0', 0, -19, 9, 9 * p); oval(g, '#ffffff', -3, -22, 3, 3 * p); }
+    valve(-16, 19, '#a07c94', '#6a4a66');
   },
   volcano(g) {
     rockArt = rockArt || paintRock();
@@ -235,7 +247,7 @@ function update(t, dt, now) {
       }
     }
   }
-  if (t.type === 'chest') {
+  if (t.type === 'chest' || t.type === 'shell') {
     t.wait = (t.wait ?? 6) - dt;
     if (t.wait <= 0) { t.until = now + 4000; t.wait = 44 + Math.random() * 16; bubble(t.x * W, place(t).y - 45, 9); }
     const open = now < (t.until || 0);
@@ -395,7 +407,7 @@ function paintGlow(now) {
 const point = e => { const r = tank.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
 const hit = ([x, y]) => [...toys].reverse().find(t => {
   const p = pos(t), dx = (x * W - p.x) / p.k, dy = (y * H - p.y) / p.k;
-  if (t.type === 'chest') return Math.abs(dx) < 55 && dy > -80 && dy < 14;
+  if (t.type === 'chest' || t.type === 'shell') return Math.abs(dx) < 55 && dy > -80 && dy < 14;
   if (t.type === 'volcano') return (state.tool === 'move' || state.tool === 'erase') && dy > -130 && dy < 12 && Math.abs(dx) < 118 + dy * 0.6;
   return Math.hypot(dx, dy) < DEF[t.type].r;
 });
