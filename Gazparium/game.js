@@ -301,7 +301,6 @@ function setWallpaper(on, gesture) {
   document.body.classList.toggle('wallpaper', on);
   btn.setAttribute('aria-pressed', String(on));
   btn.innerHTML = on ? "<svg class='ico' viewBox='0 0 24 24' aria-hidden='true'><path d='M6 6l12 12M18 6L6 18'/></svg> Esci dallo sfondo" : "<svg class='ico' viewBox='0 0 24 24' aria-hidden='true'><path d='M3 4h18v12H3zM8 20h8M12 16v4'/></svg> Sfondo";
-  if (on) room.classList.add('wide');
   if (on) {
     wallpaperWasWide = room.classList.contains('wide');
     setWide(true);
@@ -1464,35 +1463,6 @@ function drawMarimo(g, it) {
   }
 }
 
-function drawFloat(g, it, t) {
-  const P = CONFIG.plants.float, r = rng(it.seed), s = it.size;
-  const bob = Math.sin(t * 0.0012 + it.seed % 7) * 1.4;
-  g.save();
-  g.translate(0, bob);
-  g.lineWidth = 0.9;
-  g.globalAlpha = 0.55;
-  g.strokeStyle = tint('#d6e2c0', it.layer);
-  for (let i = 0; i < 7; i++) {
-    const rx = (r() - 0.5) * 70 * s, len = (45 + r() * 120) * s;
-    const sw = Math.sin(t * 0.0011 + i) * 6 * (len / 100);
-    g.beginPath();
-    g.moveTo(rx, 3);
-    g.quadraticCurveTo(rx + sw * 0.5, 3 + len * 0.5, rx + sw, 3 + len);
-    g.stroke();
-  }
-  g.globalAlpha = 1;
-  const n = 7 + Math.floor(r() * 4);
-  for (let i = 0; i < n; i++) {
-    const px = (r() - 0.5) * 66 * s, rx = (12 + r() * 9) * s, rot = (r() - 0.5) * 0.3;
-    g.fillStyle = tint(mix(P.colors[0], P.colors[1], r()), it.layer);
-    g.beginPath(); g.ellipse(px, -1, rx, rx * 0.36, rot, 0, TAU); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,0.3)';
-    g.lineWidth = 0.8;
-    g.beginPath(); g.moveTo(px - rx * 0.8, -1); g.lineTo(px + rx * 0.8, -1); g.stroke();
-  }
-  g.restore();
-}
-
 function addPatch(o, kind, u, size) {
   if (!o.p) return null;
   if (u === null || u === undefined) u = rand(o.p.x0 + 10, o.p.x0 + o.p.step * (o.p.ys.length - 1) - 10);
@@ -1603,7 +1573,6 @@ const KINDS = {
   stem:   { draw: drawStem,   init: it => { it.bh = 0.7 * CONFIG.plants.stem.height[1] * it.size; } },
   moss:   { draw: drawMoss },
   marimo: { draw: drawMarimo, init: it => { it.hw = 14 * it.size; it.bh = 24 * it.size; } },
-  float:  { draw: drawFloat, floating: true, init: it => { it.hw = 38 * it.size; it.bh = 14; it.bb = 70 * it.size; } },
 };
 
 const PLANTS = new Set(['ribbon', 'stem', 'grass', 'fern', 'moss', 'marimo', 'float']);
@@ -2648,6 +2617,7 @@ function pickFishTarget(s) {
   if (P.bottom || P.grazer) s.ty = gnd - clear - rand(0, P.bottom ? 14 : 65);
   else if (P.zone) s.ty = 90 + (gnd - clear - 110) * rand(P.zone[0], P.zone[1]);
   else s.ty = rand(90, gnd - 40);
+  if (P.oc) s.timer += Math.hypot(s.tx - s.x, s.ty - s.y) / s.speed;
 }
 
 function updateFish(s, dt) {
@@ -3481,6 +3451,8 @@ function drawCritter(g, s, now) {
 let backdropCache = null;
 function rebuildBackdrop() {
   backdropCache = null;
+  const tank = localStorage.getItem('aquarium-type') || 'dolce';
+  if (CONFIG.backdrop.presets[state.backdrop]?.tank !== tank) state.backdrop = { dolce: 'roccia', marino: 'scogliera', oceano: 'blu', foresta: 'mangrovie' }[tank];
   if (state.backdrop === 'nessuno') return;
   const k = RS * (state.backdrop === 'roccia' ? 0.55 : 0.75);
   const c = document.createElement('canvas');
@@ -3545,7 +3517,8 @@ function rebuildBackdrop() {
     }
   };
   const GREENS = ['#2f7a3a', '#4c9a46', '#6fb04e', '#24603a', '#8fbc4a', '#a45a48'];
-  if (state.backdrop === 'scogliera') {
+  if (SFONDI[state.backdrop]) SFONDI[state.backdrop](g, r, fillAll);
+  else if (state.backdrop === 'scogliera') {
     fillAll('#3a9ad0', '#06233f');
     const masso = (x, y, rx, ry, col) => { const pts = []; for (let j = 0; j <= 14; j++) { const a = Math.PI + j / 14 * Math.PI, q = 0.72 + r() * 0.42; pts.push([x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q]); } pts.push([x + rx, H], [x - rx, H]); g.beginPath(); pathPoly(g, pts); g.fillStyle = col; g.fill(); };
     const corallo = (x, y, a, l, d, col) => { const ex = x + Math.cos(a) * l, ey = y + Math.sin(a) * l; g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = d * 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(ex, ey); g.stroke(); if (d > 1) for (const s of [-1, 1]) corallo(ex, ey, a + s * (0.3 + r() * 0.35), l * 0.78, d - 1, col); };
@@ -3727,14 +3700,7 @@ function plantMix() {
   for (const [layer, list] of Object.entries(plan)) {
     for (const [kind, count] of list) for (let i = 0; i < count; i++) { addItem(kind, layer, rand(70, W - 70), rand(0.75, 1.3)); n++; }
   }
-  addItem('float', pick(['back', 'front']), rand(150, W - 150), rand(0.9, 1.3)); n++;
   say(`Aggiunte ${n} piante di ogni tipo`);
-}
-
-function floatMix() {
-  pushUndo();
-  for (let i = 0; i < 3; i++) addItem('float', pick(['back', 'front']), rand(120, W - 120), rand(0.9, 1.4));
-  say('Aggiunte 3 piante galleggianti');
 }
 
 function growAllRocks() {
@@ -3751,6 +3717,7 @@ function growAllRocks() {
 }
 
 function fishMix() {
+  pushUndo(true);
   let added = 0;
   const sizes = { neon: 5, rasbora: 4, barbo: 4, guppy: 3, corydoras: 3, platy: 3, oto: 2, scalare: 2 };
   for (const P of CONFIG.fish.species) {
@@ -3763,6 +3730,7 @@ function fishMix() {
 }
 
 function invertMix() {
+  pushUndo(true);
   let s = 0, l = 0;
   for (let i = 0; i < 4; i++) if (hasRoom('shrimp')) { addShrimp(rand(120, W - 120), 40, undefined, { depth: randomDepth(), sex: i % 2 ? 'm' : 'f' }); s++; }
   for (let i = 0; i < 2; i++) if (hasRoom('snail')) { addSnail(rand(120, W - 120), undefined, 40, randomDepth()); l++; }
@@ -3774,7 +3742,7 @@ function invertMix() {
 }
 
 function amphibianMix() {
-  if (canAdd('axolotl')) { addAxolotl(rand(200, W - 200), 60, undefined, { depth: randomDepth() }); say('Aggiunto un axolotl'); }
+  if (canAdd('axolotl')) { pushUndo(true); addAxolotl(rand(200, W - 200), 60, undefined, { depth: randomDepth() }); say('Aggiunto un axolotl'); }
 }
 
 const BESTIARY = [
@@ -3890,10 +3858,6 @@ const BESTIARY = [
     facts: [['Taglia', '3-10 cm'], ['Crescita', '~5 mm l\'anno'], ['Dove', 'sul fondo']],
     real: 'Un\'alga verde che forma una palla e puo\' vivere per decenni. Ai gamberi piace brucarci sopra.',
     game: 'Una pallina di alga ai piedi delle piante.' },
-  { id: 'plant:float', group: 'Piante', name: 'Pistia', latin: 'Pistia stratiotes', type: 'plant', kind: 'float', scale: 2.3, ground: 0.22, size: 1.3,
-    facts: [['Taglia', 'rosette di 5-15 cm'], ['Crescita', 'veloce'], ['Dove', 'in superficie']],
-    real: 'La "lattuga d\'acqua": rosette in superficie con lunghe radici che pendono. I piccoli ci si nascondono.',
-    game: 'Si posa sempre in superficie, con le radici che ondeggiano nell\'acqua.' },
   { id: 'plant:algae', group: 'Piante', name: 'Alghe filamentose', latin: 'Cladophora e affini', type: 'plant', kind: 'algae', scale: 2.2, ground: 0.8, size: 1.1,
     facts: [['Taglia', 'ciuffi di 1-5 cm'], ['Crescita', 'con luce e nutrienti'], ['Dove', 'rocce e foglie']],
     real: 'Filamenti sottili che crescono su rocce e foglie. In piccole quantita\' sono cibo per gamberi, lumache e otocinclo.',
@@ -4224,7 +4188,7 @@ function drawLights() {
     const x = step * (i + 0.5), spread = Math.min(step, 520) * 0.6 * L.width;
     if (L.on) {
       const beam = g.createLinearGradient(0, 0, 0, H);
-      beam.addColorStop(0, col(0.16 * L.power)); beam.addColorStop(1, col(0.02 * L.power));
+      beam.addColorStop(0, col(0.1 * L.power)); beam.addColorStop(1, col(0.008 * L.power));
       g.fillStyle = beam;
       for (const k of [1, 0.75, 0.5, 0.28]) {
         g.beginPath(); g.moveTo(x - 46, 0); g.lineTo(x + 46, 0);
@@ -4408,7 +4372,6 @@ const TOOLS = [
   { id: 'fern',   label: 'Felce',      sub: 'Microsorum',  cat: 'plants', group: 'Sul fondo' },
   { id: 'stem',   label: 'Stelo',      sub: 'Rotala',      cat: 'plants', group: 'Sul fondo' },
   { id: 'marimo', label: 'Marimo',     sub: 'Aegagropila', cat: 'plants', group: 'Sul fondo' },
-  { id: 'float',  label: 'Pistia',     sub: 'galleggiante', cat: 'plants', group: 'In superficie' },
   { id: 'moss',   label: 'Muschio',    sub: 'Taxiphyllum', cat: 'plants', group: 'Crescono da sole sulle rocce' },
   { id: 'algae',  label: 'Alghe',      sub: 'filamentose', cat: 'plants', group: 'Crescono da sole sulle rocce' },
 
@@ -4446,14 +4409,15 @@ const TOOLS = [
   { id: 'toy-chest',   label: 'Forziere',    sub: 'sul fondo',   cat: 'toys' },
   { id: 'toy-hoop',    label: 'Cerchio',     sub: 'per i pesci', cat: 'toys' },
   { id: 'toy-shell',   label: 'Ostrica',     sub: 'con perla',   cat: 'toys' },
+  { id: 'toy-bait',    label: 'Sardine',     sub: 'banco che gira', cat: 'toys' },
   { id: 'toy-volcano', label: 'Vulcano',     sub: 'sul fondo',   cat: 'toys' },
+  { id: 'toy-kaiju',   label: 'Kaiju',       sub: 'sul fondo',   cat: 'toys' },
 ];
 const CATEGORIES = [
   { id: 'decor', label: 'Arredo', quick: [{ label: 'Arreda per me', fn: () => decorMix() }] },
   { id: 'plants', label: 'Piante', quick: [
     { label: 'Tutte le piante (mix)', fn: () => plantMix() },
     { label: 'Muschio e alghe su tutte le rocce', fn: () => growAllRocks() },
-    { label: 'Piante galleggianti', fn: () => floatMix() },
   ] },
   { id: 'fish', label: 'Pesci', quick: [{ label: 'Un branco di ogni specie', fn: () => fishMix() }] },
   { id: 'shrimps', label: 'Gamberi', quick: [{ label: 'Gruppo misto di invertebrati', fn: () => invertMix() }] },
@@ -4828,6 +4792,7 @@ const snapshot = () => state.items.map(i => ({
   patches: i.patches.map(p => ({ ...p })),
 }));
 function restoreItems(list) {
+  list = list.filter(d => KINDS[d.kind]);
   const old = state.items.slice(), pool = new Map();
   for (const o of old) { const k = o.kind + '|' + o.seed + '|' + o.layer; if (!pool.has(k)) pool.set(k, []); pool.get(k).push(o); }
   state.items.length = 0;
@@ -4921,6 +4886,7 @@ function deleteSelected() {
   const sel = state.selected;
   if (sel?.toy) { pushUndo(); window.toyScene.remove(sel.toy); state.selected = null; refreshSelUI(); return; }
   if (sel && sel.type) {
+    pushUndo(true);
     const list = ANIMALS[sel.type].list();
     list.splice(list.indexOf(sel), 1);
     state.selected = null;
@@ -5016,13 +4982,14 @@ function randomScape() {
   const S = W / CONFIG.tank.width;
   const rx = (lo, hi) => rand(lo * S, hi * S);
 
-  const tx = rx(580, 820);
+  const tx = rx(320, 1080);
+  const dx = tx > W / 2;
   addItem('rock', 'mid', tx, rand(1.1, 1.5));
   addItem('ledge', 'mid', tx + rand(-30, 30), rand(1, 1.3), undefined, gm(tx) - rand(170, 220));
   addItem('ledge', 'mid', tx + rand(70, 140), rand(0.9, 1.2), undefined, gm(tx) - rand(330, 400));
   addItem('rock', 'mid', tx + rand(-50, 50), rand(0.6, 0.9), undefined, gm(tx) - 440);
-  addItem('cave', 'mid', rx(230, 420), rand(0.95, 1.25));
-  if (Math.random() < 0.75) addItem('cave', 'mid', rx(980, 1180), rand(0.9, 1.2));
+  addItem('cave', 'mid', dx ? rx(140, tx / S - 250) : rx(tx / S + 280, 1260), rand(0.95, 1.25));
+  if (Math.random() < 0.75) addItem('cave', 'mid', rand(150, W - 150), rand(0.9, 1.2));
   for (let i = 0, n = Math.round(3 * S); i < n; i++) addItem('rock', 'mid', rand(100, W - 100), rand(0.6, 1.3));
   for (let i = 0, n = Math.round(3 * S); i < n; i++) addItem('rock', bk(), rand(100, W - 100), rand(1.2, 2.2));
   if (Math.random() < 0.5) addItem('cave', bk(), rx(300, 1100), rand(1.5, 2));
@@ -5030,20 +4997,18 @@ function randomScape() {
   for (const o of state.items) seedPatches(o);
 
   const nCl = Math.max(3, Math.round(5 * S));
-  for (const c of Array.from({ length: nCl }, (_, i) => (0.12 + 0.76 * i / (nCl - 1)) * W)) {
+  for (const c of Array.from({ length: nCl }, (_, i) => (0.04 + 0.92 * (i + Math.random()) / nCl) * W)) {
     for (let i = 0, n = 3 + Math.floor(Math.random() * 3); i < n; i++)
       addItem(pick(['ribbon', 'stem', 'fern', 'ribbon', 'stem']), 'back', c + rand(-130, 130), rand(0.8, 1.4));
     for (let i = 0; i < 2; i++)
       addItem(pick(['stem', 'fern', 'ribbon', 'fern']), 'mid', c + rand(-120, 120), rand(0.7, 1.2));
     addItem('moss', 'mid', c + rand(-60, 60), rand(0.8, 1.3));
   }
-  addItem('float', bk(), rx(150, 500), rand(0.9, 1.4));
-  addItem('float', fr(), rx(800, 1250), rand(0.9, 1.3));
   for (let x = rand(0, 40); x < W; x += rand(16, 30)) if (Math.random() < 0.5) addItem('grass', fr(), x, rand(0.6, 1.2));
   for (let i = 0, n = Math.round(10 * S); i < n; i++) addItem('pebble', fr(), rand(20, W - 20), rand(0.7, 1.4));
   for (let i = 0, n = Math.round(3 * S); i < n; i++) addItem('marimo', pick(['mid', 'front']), rand(60, W - 60), rand(0.8, 1.3));
-  addItem('ribbon', fr(), rx(20, 120), rand(0.9, 1.2));
-  addItem('ribbon', fr(), rx(1280, 1380), rand(0.9, 1.2));
+  addItem('ribbon', fr(), rand(20, W - 20), rand(0.9, 1.2));
+  addItem('ribbon', fr(), rand(20, W - 20), rand(0.9, 1.2));
 }
 
 const fxCanvas = document.getElementById('layer-fx');
@@ -5113,6 +5078,7 @@ function findHost(x, y, layer = state.layer) {
 function erase(x, y) {
   const c = hitCreature(x, y);
   if (c) {
+    pushUndo(true);
     const list = ANIMALS[c.type].list();
     list.splice(list.indexOf(c), 1);
     return;
@@ -5351,7 +5317,7 @@ function countFps(now) {
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = now - last;
-  const dt = Math.min(0.05, raw / 1000);
+  const dt = clamp(raw / 1000, 0, 0.05);
   last = now;
   try {
     if (!state.paused) {

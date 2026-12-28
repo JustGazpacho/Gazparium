@@ -1,7 +1,10 @@
 (() => {
 const KEY = 'aquarium-toys-v1', tank = document.getElementById('tank');
-const DEF = { sub: { y: 0.3, r: 100 }, chest: { y: 0.93, r: 60 }, hoop: { y: 0.55, r: 80 }, volcano: { y: 0.92, r: 100 }, shell: { y: 0.93, r: 60 } };
-const GROUND = { chest: { layer: 'front', size: 1, half: 46 }, volcano: { layer: 'back', size: 3, half: 105 }, shell: { layer: 'front', size: 1, half: 46 } };
+const DEF = { sub: { y: 0.3, r: 100 }, chest: { y: 0.93, r: 60 }, hoop: { y: 0.55, r: 80 }, volcano: { y: 0.92, r: 100 }, shell: { y: 0.93, r: 60 },
+  bait: { y: 0.4, r: 90 }, kaiju: { y: 0.88, r: 100 } };
+const GROUND = { chest: { layer: 'front', size: 1, half: 46 }, volcano: { layer: 'back', size: 3, half: 105 }, shell: { layer: 'front', size: 1, half: 46 }, kaiju: { layer: 'back', size: 2.6, half: 65 } };
+const KAIJU_COOLDOWN = 180;
+const DORSALI = [[34, -6, 11], [28, -26, 15], [17, -43, 17], [5, -58, 15], [-9, -73, 11]];
 let toys = [], drag = null, last = 0, hoopWait = 3, clock = 0;
 const glowLayer = document.createElement('canvas'), scratch = document.createElement('canvas');
 glowLayer.id = 'layer-glow'; glowLayer.setAttribute('aria-hidden', 'true'); document.getElementById('shade').after(glowLayer);
@@ -137,6 +140,61 @@ const DRAW = {
     g.restore();
     oval(g, 'rgba(170,125,100,0.3)', -8, -122, 11, 1.8);
   },
+  kaiju(g, t) {
+    g.save();
+    g.scale(t.dir || 1, 1);
+    const path = (color, d) => { g.fillStyle = color; g.fill(new Path2D(d)); };
+    DORSALI.forEach(([x, y, r]) => shape(g, '#4a3a30', [[x - 7, y - 5], [x + r, y - r * 1.3], [x + r * 0.6, y - r * 0.4], [x + r * 1.3, y - r * 0.2], [x + 3, y + 8]]));
+    path('#242b27', 'M10 4 C40 -4 52 16 92 8 C74 30 40 30 12 22 Z');
+    path('#5a1f1a', 'M-48 -96 L-24 -72 L-24 -108 Z');
+    path('#2f3833', 'M-34 20 C-40 -4 -28 -24 -28 -44 C-28 -56 -32 -64 -38 -72 L-54 -96 L-45 -98 L-24 -72 L-25 -114 C-10 -106 0 -90 0 -76 C2 -70 4 -64 6 -60 C22 -46 38 -22 36 0 C35 10 32 16 30 20 L6 20 C8 12 4 8 -4 8 L-10 20 Z');
+    path('#4a544a', 'M-26 14 C-30 -6 -20 -26 -16 -42 C-6 -26 2 -8 -4 8 Z');
+    path('#242b27', 'M-24 -28 C-36 -26 -46 -16 -48 -6 L-40 -10 L-38 -4 L-33 -11 C-28 -14 -20 -16 -16 -18 Z');
+    oval(g, '#ffb020', -12, -88, 2.8, 4); oval(g, '#1a0c04', -12, -89, 2.2, 1.3);
+    g.fillStyle = '#eee6d0';
+    [[-49, -92, 1], [-43, -87, 1], [-37, -82, 1], [-25, -105, -1], [-24.5, -97, -1], [-24.3, -89, -1]].forEach(([x, y, d]) => {
+      g.beginPath(); g.moveTo(x, y - 3); g.lineTo(x + 5 * d, y - 1); g.lineTo(x + (d > 0 ? 3 : 0), y + 3); g.fill();
+    });
+    const cycle = t.cycle || 0;
+    const activePlates = Math.min(5, Math.floor(cycle / 0.6));
+    if (cycle > 0 && cycle < 9) {
+      for (let i = 0; i < activePlates; i++) {
+        const [px, py, dorsalSize] = DORSALI[i];
+        const intensity = Math.min(1, (cycle - i * 0.6) * 2);
+        g.save();
+        g.shadowColor = '#ff6600';
+        g.shadowBlur = 12 * intensity;
+        shape(g, `rgba(255, 100, 0, ${0.9 * intensity})`, [[px, py], [px - dorsalSize, py - dorsalSize], [px - dorsalSize * 0.5, py - dorsalSize * 1.5], [px + dorsalSize * 0.4, py - dorsalSize * 0.6]]);
+        shape(g, `rgba(255, 220, 50, ${0.9 * intensity})`, [[px - 1, py - 2], [px - dorsalSize * 0.8, py - dorsalSize * 0.8], [px - dorsalSize * 0.5, py - dorsalSize * 1.2], [px + dorsalSize * 0.2, py - dorsalSize * 0.5]]);
+        g.restore();
+      }
+    }
+    if (cycle >= 3.0 && cycle < 9.0) {
+      const beamT = (cycle - 3.0) / 6.0;
+      const beamDurationLeft = 1.0 - beamT;
+      const maxRadius = 45 * beamDurationLeft;
+      const length = 180 + beamDurationLeft * 80;
+      g.save();
+      g.translate(-33, -93);
+      g.rotate(-Math.PI * 0.6);
+      const beamGrad = g.createLinearGradient(0, 0, length, 0);
+      beamGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      beamGrad.addColorStop(0.15, 'rgba(255, 210, 50, 0.9)');
+      beamGrad.addColorStop(0.5, `rgba(255, 100, 0, ${0.65 * beamDurationLeft})`);
+      beamGrad.addColorStop(1, 'rgba(255, 50, 0, 0)');
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(length, -maxRadius); g.lineTo(length, maxRadius); g.closePath();
+      g.fillStyle = beamGrad; g.fill();
+      const coreGrad = g.createLinearGradient(0, 0, length * 0.7, 0);
+      coreGrad.addColorStop(0, '#ffffff');
+      coreGrad.addColorStop(0.4, 'rgba(255, 240, 150, 0.8)');
+      coreGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(length * 0.7, -maxRadius * 0.35); g.lineTo(length * 0.7, maxRadius * 0.35); g.closePath();
+      g.fillStyle = coreGrad; g.fill();
+      g.restore();
+      oval(g, 'rgba(255, 255, 200, 0.9)', -33, -93, 10, 10);
+    }
+    g.restore();
+  },
 };
 
 function mouth(g, color, edge) {
@@ -225,9 +283,49 @@ const GLOW = {
     }
     g.globalAlpha = 1;
   },
+  kaiju(g, t) {
+    if (t.cycle === undefined) return;
+    g.save();
+    g.scale(t.dir || 1, 1);
+    const cycle = t.cycle;
+    const activePlates = Math.min(5, Math.floor(cycle / 0.6));
+    for (let i = 0; i < activePlates; i++) {
+      const [px, py] = DORSALI[i];
+      const intensity = Math.min(1, (cycle - i * 0.6) * 2);
+      const rad = g.createRadialGradient(px, py, 2, px, py, 30);
+      rad.addColorStop(0, `rgba(255, 140, 0, ${0.8 * intensity})`);
+      rad.addColorStop(1, 'rgba(255, 50, 0, 0)');
+      oval(g, rad, px, py, 30, 30);
+    }
+    if (cycle >= 3.0 && cycle < 9.0) {
+      const beamT = (cycle - 3.0) / 6.0;
+      const intensity = 1.0 - beamT;
+      const mouthGlow = g.createRadialGradient(-33, -93, 4, -33, -93, 90 * intensity);
+      mouthGlow.addColorStop(0, `rgba(255, 220, 100, ${0.9 * intensity})`);
+      mouthGlow.addColorStop(0.5, `rgba(255, 80, 0, ${0.5 * intensity})`);
+      mouthGlow.addColorStop(1, 'rgba(255, 20, 0, 0)');
+      oval(g, mouthGlow, -33, -93, 90 * intensity, 90 * intensity);
+    }
+    g.restore();
+  },
 };
 
+Object.assign(DRAW, {
+  bait(g) {
+    for (let i = 0; i < 60; i++) {
+      const a = clock * (0.7 + i % 5 * 0.12) + i * 2.4, R = 25 + i % 11 * 6;
+      oval(g, i % 3 ? '#b8d0dc' : '#6a8ca0', Math.cos(a) * R, Math.sin(a) * R * 0.55 + (i % 7 - 3) * 9, 3 + 8 * Math.abs(Math.sin(a)), 3);
+    }
+  },
+});
+function lure(x, y) {
+  const free = state.fish.filter(f => f.state === 'swim' && !f.hoop);
+  const f = free[Math.floor(Math.random() * free.length)];
+  if (f) { f.tz = MIDI * FISH_Z; f.tx = x + Math.random() * 120 - 60; f.ty = y + Math.random() * 80 - 40; f.timer = 4; }
+}
+
 function update(t, dt, now) {
+  if (t.type === 'bait' && Math.random() < dt * 1.5) lure(t.x * W, t.y * H);
   if (t.type === 'sub' && t !== drag) {
     dive(t, dt);
     t.dir = t.dir || 1; t.x += t.dir * 28 * dt / W;
@@ -245,6 +343,18 @@ function update(t, dt, now) {
         t.left = (t.left || 5) - 1;
         t.puff = t.left ? 0.3 : 118.8;
       }
+    }
+  }
+  if (t.type === 'kaiju') {
+    t.timer = (t.timer ?? KAIJU_COOLDOWN) - dt;
+    if (t.timer <= 0) { t.cycle = 0; t.timer = KAIJU_COOLDOWN; }
+    if (t.cycle !== undefined) {
+      t.cycle += dt;
+      if (t.cycle >= 3.0 && t.cycle < 9.0 && Math.random() < dt * 18) {
+        const p = pos(t), dir = t.dir || 1;
+        bubble(p.x - 33 * p.k * dir + (Math.random() - 0.5) * 20, p.y - 93 * p.k - Math.random() * 15, 2 + Math.random() * 4);
+      }
+      if (t.cycle >= 9.0) delete t.cycle;
     }
   }
   if (t.type === 'chest' || t.type === 'shell') {

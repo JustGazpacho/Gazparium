@@ -1,5 +1,6 @@
 window.marineRegister=()=>{
 const S=Math.sin,C=Math.cos;let g,T=0,M=null;
+const bubble=(x,y,r)=>state.bubbles.push({x,y,r,ph:rand(0,6),vy:rand(50,90)});
 const lg=(h,...c)=>{const r=g.createLinearGradient(0,-h,0,h);c.forEach((v,i)=>r.addColorStop(i/(c.length-1),v));return r};
 const line=()=>{g.strokeStyle='rgba(0,0,0,.24)';g.lineWidth=.6;g.stroke()};
 function ov(x,y,a,b,f,r=0,o=1){g.fillStyle=f;g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fill();if(o)line()}
@@ -667,7 +668,7 @@ function casa(s,dt){
   const costo=it=>Math.hypot(it.x-s.x,it.y-s.y)+state.fish.filter(o=>o!==s&&o.host===it).reduce((n,o)=>n+(o.shoal===s.shoal?-60:W),0);
   s.host=liberi.reduce((a,b)=>costo(b)<costo(a)?b:a)}
  const h=s.host,alt=altezza(h);s.nidoT=(s.nidoT||0)-dt;
- if(s.nidoT<=0){const giro=Math.random()<.12;s.nidoT=giro?rand(3,6):rand(.8,2.600);
+ if(s.nidoT<=0||!s.nido){const giro=Math.random()<.12;s.nidoT=giro?rand(3,6):rand(.8,2.600);
   s.nido=giro?[rand(-190,190),-alt-rand(30,160)]:[rand(-.55,.55)*h.hw,-alt*rand(.35,.85)]}
  s.tx=h.x+s.nido[0];s.ty=h.y+s.nido[1];s.tz=layerIndex(h.layer)*FISH_Z;s.timer=5;
  if(Math.hypot(s.tx-s.x,s.ty-s.y)<70){const k=Math.max(0,1-dt*1.4);s.vx*=k;s.vy*=k}}
@@ -738,7 +739,7 @@ const seaCats=[
  {id:'invert',label:'Invertebrati',quick:[{label:'Tutti gli invertebrati',fn:()=>{pushUndo(true);roomFor(ids.filter(p=>p.art>=11&&p.art<29));walk(2)}}]},
  freshCats.find(c=>c.id==='toys')];
 const oScape=randomScape,oPop=populateDefault,oMix=fishMix;
-randomScape=function(){if(type==='foresta'){restoreItems([]);state.selected=null;refreshSelUI();semina();return}if(type==='oceano'){restoreItems([]);return}if(!isSea())return oScape();restoreItems([]);state.selected=null;refreshSelUI();rocks();reefMix()};
+randomScape=function(){if(type==='foresta'){restoreItems([]);state.selected=null;refreshSelUI();semina();return}if(type==='oceano'){restoreItems([]);state.selected=null;refreshSelUI();seaCats.find(c=>c.id==='decor').quick[0].fn();return}if(!isSea())return oScape();restoreItems([]);state.selected=null;refreshSelUI();rocks();reefMix()};
 populateDefault=function(){if(type==='foresta'){pesciPl();return}if(type==='oceano'){for(const g_ of['squali','veloci','altri'])tutti(g_)();return}if(!isSea())return oPop();roomFor(ids);walk(1)};
 const oInv=invertMix;
 invertMix=function(){if(!isSea()){const all=CONFIG.critter.species.splice(firstC);try{oInv()}finally{CONFIG.critter.species.push(...all)}}};
@@ -752,14 +753,19 @@ function seaBest(){if(seaBestList)return seaBestList;
  const R=[['vent','Alghe a ventaglio','Padina, Halimeda','Informazioni non ancora inserite: non ho una fonte verificata.','',''],["anem", "Anemoni", "Actiniaria", "Polipi ancorati al fondo, con tentacoli urticanti intorno alla bocca. Alcuni ospitano i pesci pagliaccio.", "Smithsonian Ocean", "https://ocean.si.edu/node/109363"], ["coral", "Coralli duri", "Scleractinia", "Colonie di polipi con uno scheletro di carbonato di calcio. In acque basse molti vivono grazie ad alghe simbionti, le zooxantelle.", "Smithsonian Ocean", "https://ocean.si.edu/node/109802"], ["soft", "Coralli molli", "Octocorallia", "I polipi hanno otto tentacoli e la colonia non costruisce il duro scheletro dei coralli costruttori.", "Smithsonian National Zoo", "https://nationalzoo.si.edu/index.php/animals/corals-and-sea-anemones-anthozoa"], ["gorg", "Gorgonie", "Octocorallia", "Hanno uno scheletro flessibile con un asse di gorgonina; i polipi hanno otto tentacoli.", "Florida Fish and Wildlife Research Institute", "https://myfwc.com/research/habitat/coral/news-information/what-are-corals/"], ["sponge", "Spugne", "Porifera", "Animali antichi: l’acqua che attraversa il corpo porta loro cibo e ossigeno.", "NOAA Ocean Exploration", "https://oceanexplorer.noaa.gov/?p=1817"]].concat([['fiori','Fiori di mare','Spirografo e giglio di mare','Informazioni non ancora inserite: non ho una fonte verificata.','','']]).map(([id,name,latin,t,f,u])=>({id:'plant:sea-'+id,sea:1,group:'Coralli e spugne',name,latin,type:'plant',kind:'sea-'+id,scale:1,facts:[],real:scheda(t,f,u),game:'Si aggiunge dalla categoria Reef.'}));
  return seaBestList=L.concat(R)}
 function libro(){freshBest();if(type==='foresta'){BESTIARY.splice(0,BESTIARY.length,...plBest,...freshBestList.filter(e=>e.group==='Anfibi'||e.group==='Piante'));BEST_GROUPS.splice(0,BEST_GROUPS.length,'Pesci','Anfibi','Piante');currentEntry=null;return}BESTIARY.splice(0,BESTIARY.length,...(type==='oceano'?oceanBest:isSea()?seaBest():freshBestList));BEST_GROUPS.splice(0,BEST_GROUPS.length,...(type==='oceano'?['Pesci']:isSea()?['Pesci','Rettili','Invertebrati','Coralli e spugne']:freshGroups));currentEntry=null}
-function menus(){libro();if(type==='foresta'){TOOLS.splice(0,TOOLS.length,...plStrumenti());CATEGORIES.splice(0,CATEGORIES.length,...plCats());state.cat='plants';return}TOOLS.splice(0,TOOLS.length,...(type==='oceano'?oceanTools:isSea()?seaTools:freshTools));CATEGORIES.splice(0,CATEGORIES.length,...(type==='oceano'?oceanCats:isSea()?seaCats:freshCats));state.cat=type==='oceano'?'squali':isSea()?'reef':'plants'}
-function hide(){const off={water:['tannini','verde'],sand:['soil','fiume'],backdrop:['radici','giungla']};
+const OWN={oceano:['toy-bait'],foresta:[]},EXCL=Object.values(OWN).flat();
+const toyOk=id=>id!=='toy-bait'||type==='oceano';
+const PRESTITI={oceano:()=>[seaTools,seaCats,['decor','invert']],foresta:()=>[freshTools,freshCats,['shrimps','crabs','snails']]};
+function presta(){const p=PRESTITI[type]?.();if(!p)return;const[tools,cats,ids]=p;TOOLS.push(...tools.filter(t=>ids.includes(t.cat)));CATEGORIES.push(...cats.filter(c=>ids.includes(c.id)));}
+function menus(){baseMenus();presta();TOOLS.splice(0,TOOLS.length,...TOOLS.filter(t=>t.cat!=='toys'||toyOk(t.id)));if(!TOOLS.some(t=>t.cat==='toys'))CATEGORIES.splice(0,CATEGORIES.length,...CATEGORIES.filter(c=>c.id!=='toys'))}
+function baseMenus(){libro();if(type==='foresta'){TOOLS.splice(0,TOOLS.length,...plStrumenti());CATEGORIES.splice(0,CATEGORIES.length,...plCats());state.cat='plants';return}TOOLS.splice(0,TOOLS.length,...(type==='oceano'?oceanTools:isSea()?seaTools:freshTools));CATEGORIES.splice(0,CATEGORIES.length,...(type==='oceano'?oceanCats:isSea()?seaCats:freshCats));state.cat=type==='oceano'?'squali':isSea()?'reef':'plants'}
+function hide(){const off={water:['tannini','verde'],sand:['soil','fiume'],};
  for(const[k,v]of Object.entries(off))for(const id of v)document.querySelectorAll(`#${k}Chips [data-id="${id}"]`).forEach(b=>b.hidden=type!=='dolce'&&type!=='foresta');
- for(const[id,t]of[['scogliera','marino'],['blu','oceano'],['mangrovie','foresta']])document.querySelectorAll(`#backdropChips [data-id="${id}"]`).forEach(b=>b.hidden=type!==t);
+ document.querySelectorAll('#backdropChips [data-id]').forEach(b=>b.hidden=CONFIG.backdrop.presets[b.dataset.id].tank!==type);
  document.querySelectorAll('[data-pick]').forEach(b=>b.hidden=type!=='dolce'&&b.dataset.pick!=='fish')}
 function setType(t){const changed=t!==type;type=t;localStorage.setItem(TYPE_KEY,t);menus();buildToolPalette();selectTool('move');hide();
  if((changed||fresh)&&type==='foresta'){undoStack.length=0;state.water='tannini';state.sand='soil';state.backdrop='mangrovie';tintCache.clear();rebuildSand();syncLookUI();refreshChips()}else if(changed||fresh){undoStack.length=0;state.water=type!=='dolce'?'profonda':CONFIG.water.default;state.sand=type!=='dolce'?'corallina':CONFIG.sand.default;state.backdrop=type==='oceano'?'blu':type==='marino'?'scogliera':CONFIG.backdrop.default;tintCache.clear();rebuildSand();syncLookUI();refreshChips()}
- rebuildBackdrop();hide();fresh=false;save()}
+ if(changed&&window.toyScene)window.toyScene.restore(window.toyScene.snapshot().filter(t=>toyOk('toy-'+t.type)));rebuildBackdrop();refreshChips();hide();fresh=false;save()}
 const box=document.createElement('dialog');box.style.cssText='border:0;border-radius:14px;padding:24px;max-width:320px;background:var(--panel);color:var(--ink);text-align:center';
 box.innerHTML='<h2 tabindex="-1" autofocus style="outline:none">Che acquario vuoi?</h2><p>La vasca è vuota: scegli l’acqua.</p><div style="display:grid;grid-template-columns:130px 130px;justify-content:center;gap:12px;margin-top:18px"><button type="button" class="btn primary" style="width:130px;grid-column:auto" data-t="dolce">Acqua dolce</button><button type="button" class="btn primary" style="width:130px;grid-column:auto" data-t="marino">Marino</button><button type="button" class="btn primary" style="width:130px;grid-column:auto" data-t="foresta">Foresta pluviale</button><button type="button" class="btn primary" style="width:130px;grid-column:auto" data-t="oceano">Alto mare</button></div>';
 document.body.appendChild(box);
@@ -857,14 +863,12 @@ function oceanico(sp,s,P){const[n,,f,bk,md,bl,pat]=sp,back='#'+bk,mid='#'+md,bel
  const[a,ht,hb,p,sp_]=FORME[f],sq=f==='s'||f==='h',balena=is('balena'),elef=is('elefante'),bill=f==='b'||f==='v',dolph=n.startsWith('Lampuga'),re=is('Pesce re'),tonno=f==='t';
  let H=ht,B=hb;if(re){H=17;B=14}if(balena){H=9;B=8}if(is('Piranha','Tambaqui','Discus','Scalare','Oscar')){H=15;B=13}if(is('Sardina','Acciuga','Aringa')){H=6;B=6}if(is('Cernia','Pesce castagna')){H=12;B=11}if(is('Verdesca','Barracuda','Acciuga')){H*=.85;B*=.85}if(is('bianco','toro')){H=9;B=9}
  const giallo=is('pinna gialla'),fc=re?'#d8342c':giallo?'#f0c828':mid;
- /* coda */
  g.save();g.translate(-a+1,0);
  if(sq&&!balena&&!elef){const L=is('volpe')?34:13;al(`M2 -2C-4 -4 ${-L*.6} ${-L*.6+w} ${-L} ${-L+w}Q${-L*.7} ${-L*.45+w} -6 ${w*.5}Q-8 4 ${-10} ${9+w}Q-4 7 2 2Z`,back)}
  else if(sq||tonno||bill){const t=sp_;al(`M3 -2C-3 -3 -8 ${-t*.6+w} -13 ${-t+w}Q-5 ${-t*.35+w} -5 ${w*.5}Q-5 ${t*.35+w} -13 ${t+w}C-8 ${t*.6+w} -3 3 3 2Z`,back)}
  else if(f==='d'||f==='o'||f==='f'){const t=sp_,c=dolph?belly:fc;al(`M3 -2C-3 -3 -7 ${-t*.7+w} -13 ${-t+w}Q-7 ${-t*.3+w} -5 ${w}Q-7 ${t*.3+w} ${f==='f'?-16:-13} ${t+(f==='f'?5:0)+w}C-7 ${t*.7+w} -3 3 3 2Z`,c,7,[3,0,2.5,3.8])}
  else al(`M3 -2L-9 ${-sp_+w}Q-6 ${w} -9 ${sp_+w}L3 2Z`,back,6,[3,0,2.5,3.8]);
  g.restore();
- /* dorsali e anale */
  if(sq){const D=is('Grande squalo')?17:balena?7:is('longimano')?12:11,tip=is('longimano');
   al(`M7 ${-H+1}Q4 ${-H-D*.8} ${tip?-2:-3} ${-H-D}Q${tip?-9:-5} ${-H-D*.7} -7 ${-H+1}Z`,back);
   if(tip)ov(-3,-H-D+2.5,2.6,2,'#f4f0e6',0,0);al(`M-15 ${-H*.6}l-2 -4 -3 4Z`,back);al(`M-15 ${B*.6}l-3 4 -2 -4Z`,mid);al(`M-4 ${B-1}l-5 5 0 -5Z`,mid)}
@@ -875,7 +879,6 @@ function oceanico(sp,s,P){const[n,,f,bk,md,bl,pat]=sp,back='#'+bk,mid='#'+md,bel
  else if(f==='l')al(`M-9 ${-H+1}l-4 -5 -7 5Z`,back),al(`M-10 ${B-1}l-4 5 -6 -5Z`,mid),is('Barracuda')&&al(`M9 ${-H+1}l-4 -6 -3 6Z`,back);
  else if(f!=='k'){const D=re?6:5;al(`M9 ${-H+1}Q5 ${-H-D} 1 ${-H-D}L-2 ${-H+1}Z`,re?fc:back,5,[3,-H+2,4,5.2]);
   const L=giallo?12:6;al(`M-3 ${-H+1}Q-6 ${-H-L*.7} ${-8-L*.6} ${-H-L}Q-9 ${-H-2} -13 ${-H*.55}Z`,fc);al(`M-3 ${B-1}Q-6 ${B+L*.7} ${-8-L*.6} ${B+L}Q-9 ${B+2} -13 ${B*.55}Z`,fc)}
- /* corpo */
  const m=a,ny=bill||sq?0:1,fr=balena||is('elefante'),muso=fr?`C${a} ${-H*.9} ${a*.6} ${-H} ${a*.2} ${-H}`:dolph?`C${a} ${-H*.9} ${a*.75} ${-H*1.1} ${a*.35} ${-H}`:`C${a*.82} ${-H*.55} ${a*.5} ${-H} ${a*.12} ${-H}`;
  const c=`M${m} ${ny}${muso}C${-a*.35} ${-H} ${-a*.65} ${-p*1.4} ${-a} ${-p}L${-a} ${p}C${-a*.65} ${p*1.4} ${-a*.35} ${B} ${a*.12} ${B}C${a*.55} ${B} ${a*.85} ${B*.55} ${m} ${fr?4:ny}Z`;
  busto(c,H,back,sq?back:mid,sq?mid:belly,()=>{
@@ -892,7 +895,6 @@ function oceanico(sp,s,P){const[n,,f,bk,md,bl,pat]=sp,back='#'+bk,mid='#'+md,bel
   if(!sq&&H<11)st(`M${a*.3} -1Q0 -2 ${-a} 0`,'rgba(255,255,255,.4)',.7);
   if(f==='o'&&!is('Fanfaro'))for(let i=0;i<9;i++)st(`M${-a+2+i*2.4} -1l1 2`,'rgba(40,50,50,.55)',.8)},sq?14:a*.42);
  if(tonno)for(let i=0;i<5;i++)for(const d of[-1,1]){const x=-12-i*2.5,y=d*(H*.55-i*H*.09);al(`M${x} ${y}l-2.5 ${d*2.2} -.3 ${-d*1.8}Z`,'#f0c828')}
- /* rostro, testa, pinne pettorali */
  if(bill){const sw=is('spada');shape(sw?`M${a-3} -1.800L${a+22} .5 ${a-3} 1.600Z`:`M${a-4} -2L${a+17} -.3 ${a+17} .5 ${a-4} 1.800Z`,back);st(`M${a-7} 3L${a+(sw?3:1)} 1`,'#1a1a28',.7)}
  if(is('Aguglia','Costardella')&&f==='l'){al(`M${a-3} -1.500L${a+15} .5 ${a-3} 1Z`,mid);al(`M${a-3} 1.500L${a+14} 1.800 ${a-3} 3Z`,belly)}
  if(f==='f'){const b=S(T*9)*3;al(`M8 0C-4 ${-12+b} -14 ${-22+b} -27 ${-23+b}Q-17 -8 -3 3Z`,mid,9,[8,0,3.4,4.3]);al(`M-5 ${B-1}Q-12 ${B+8} -19 ${B+9}L-11 ${B-2}Z`,mid)}
@@ -916,33 +918,19 @@ OCEANO.forEach((sp,i)=>{const P=registraOc(sp,{manta:sp[2]==='m',luna:sp[2]==='u
 const plTools=[],plBest=[],plSpecie=[];
 PLUVIALI.forEach((sp,i)=>{const P=registraOc(sp,sp[8],'pl-',i);plTools.push({id:'fish-'+P.id,label:P.name,sub:sp[1],cat:'fish'});plBest.push(voce(P));plSpecie.push(P)});
 const tutti=g_=>()=>{pushUndo(true);for(const P of oltre)if(gruppo(P.oc)===g_&&hasRoom('fish'))addFish(rand(150,W-150),rand(100,H*.7),CONFIG.fish.species.indexOf(P),randomDepth())};
-/* Sargasso: alga bruna che galleggia in alto mare */
-KINDS.sargasso={floating:true,init:it=>{it.hw=55*it.size;it.bh=14*it.size;it.bb=80*it.size},draw:(ctx,it,now)=>{const r=rng(it.seed),t=now*.001;g=ctx;g.save();g.translate(0,S(t*1.2+it.seed%7)*1.6);g.scale(it.size,it.size);
- for(let i=0;i<13;i++){const x=(r()-.5)*90,len=14+r()*r()*62,sw=S(t+i)*len*.09+(r()-.5)*22,p=[[x,0],[x+(r()-.5)*14,len*.35],[x+sw*.4,len*.7],[x+sw,len]],c=['#8a6a1c','#a8821e','#c29a2c'][i%3];
-  st(`M${p[0]}C${p[1]} ${p[2]} ${p[3]}`,c,1.3);
-  for(let j=1;j<8;j++){const[px,py]=bz(p,j/8),d=j%2?1:-1;ov(px+d*4.5,py+1.5,5,1.5,c,d*(.4+r()*.5),0);if(r()<.4)dot(px-d*2.5,py,1.7,'#d8b444')}}
- for(let i=0;i<55;i++){const x=(r()-.5)*100,y=r()*7-3;ov(x,y,4+r()*3,1.6,['#8a6a1c','#a8821e','#c29a2c'][i%3],(r()-.5)*1.4,0);if(i%4===0)dot(x,y+2,1.8,'#dcb848')}
- g.restore()}};
-PLANTS.add('sargasso');ITEM_NAMES.sargasso='Sargasso';HINTS.sargasso='Clicca in superficie per aggiungere un ciuffo di sargasso.';
-oceanTools.push({id:'sargasso',label:'Sargasso',sub:'Sargassum',cat:'sargassi'});
-const sargassi=()=>{pushUndo();for(let i=0;i<5;i++)addItem('sargasso',['back','mid','front'][i%3],W*(i+rand(.2,.8))/5,rand(.8,1.3),rand(1,1e8)|0)};
-/* Foresta pluviale: flora propria, anfibi e arredo dell'acqua dolce */
 const fronda=(x,y,l,a,c)=>{ov(x+S(a)*l/2,y-Math.cos(a)*l/2,l*.17,l/2,c,a,0);st(`M${x} ${y}L${x+S(a)*l} ${y-Math.cos(a)*l}`,'rgba(220,245,170,.45)',.7)};
 const FLORA=[
-['victoria','Ninfea gigante','Victoria amazonica',1,60,(r,t)=>{for(let i=0;i<4;i++){const x=(r()-.5)*30;st(`M${x} 0Q${x+S(t+i)*12} 45 ${x*2} ${80+r()*50}`,'#5a6a30',1.4)}
- ov(0,0,56,9,'#a8443a',0,0);ov(0,-3,54,8,'#4f9a3c',0,0);for(let i=-4;i<5;i++)st(`M0 -3L${i*13} ${i%2?-9:2}`,'#8ac060',.6);for(let i=0;i<9;i++)ov(32+S(i*.7)*8,-10+Math.abs(i-4),3,8,i%2?'#fff0f4':'#f4b0c8',(i-4)*.3,0)}],
-['liane','Liane','Liana',1,30,(r,t)=>{for(let i=0;i<5;i++){const x=(r()-.5)*50,n=90+r()*120,w=S(t*.8+i)*8,p=[[x,-6],[x+18,n*.3],[x-18,n*.7],[x+w,n]];st(`M${p[0]}C${p[1]} ${p[2]} ${p[3]}`,'#6a5230',2);for(let j=1;j<9;j++){const[a,b]=bz(p,j/9);fronda(a,b,13,(j%2?1:-1)*1.9,j%3?'#2f7a34':'#56a03c')}}}],
 ['spada','Spada amazzonica','Echinodorus',0,110,(r,t)=>{for(let i=0;i<13;i++){const a=(i/12-.5)*2+S(t+i)*.05;fronda(0,0,55+r()*55,a,['#2f7a30','#4a9a38','#77b848'][i%3])}}],
 ['radici','Radici di mangrovia','Rhizophora',0,130,r=>{for(let i=0;i<9;i++){const x=(i-4)*13+(r()-.5)*8;st(`M${(i-4)*2} ${-105-r()*25}Q${x*.6} -80 ${x} 2`,i%2?'#5a3c24':'#7a5634',3+r()*3)}st('M0 -105Q8 -140 -4 -175','#6a4a2c',11)}],
 ['bromelia','Bromelia','Bromeliaceae',0,60,r=>{for(let i=0;i<14;i++){const d=(i/13-.5)*2;shape(`M-4 0Q${d*25} ${-55-r()*20} ${d*55} ${-22-r()*15}Q${d*22} -35 4 0Z`,i%2?'#3c8a3c':'#64a844')}for(let i=0;i<7;i++)shape(`M-3 -12Q${(i-3)*7} -40 ${(i-3)*9} -55Q${(i-3)*3} -35 3 -12Z`,i%2?'#e0342c':'#f46a28')}]];
 for(const[id,nome,,alto,h,d]of FLORA){const k='pl-'+id;
  KINDS[k]={floating:!!alto,init:it=>{it.hw=45*it.size;it.bh=(alto?14:h)*it.size;if(alto)it.bb=h*2*it.size},draw:(ctx,it,now)=>{g=ctx;g.save();g.scale(it.size,it.size);d(rng(it.seed),now*.001+it.seed%9);g.restore()}};
  PLANTS.add(k);if(!alto)SAND_ONLY.add(k);ITEM_NAMES[k]=nome;HINTS[k]='Clicca per aggiungere: '+nome+'.'}
-const semina=()=>{const q=['radici','spada','bromelia','liane','victoria','spada','liane','radici','victoria','bromelia'];q.forEach((id,i)=>addItem('pl-'+id,id==='radici'?'back':['back','mid','front'][i%3],60+(W-120)*(i+rand(.1,.9))/q.length,rand(.75,1.1),rand(1,1e8)|0))};
+const semina=()=>{const q=['radici','spada','bromelia','spada','radici','bromelia','spada','bromelia'].sort(()=>Math.random()-.5);q.forEach((id,i)=>addItem('pl-'+id,id==='radici'?'back':['back','mid','front'][i%3],60+(W-120)*(i+rand(.1,.9))/q.length,rand(.75,1.1),rand(1,1e8)|0))};
 const pesciPl=()=>{for(const P of plSpecie)if(hasRoom('fish'))addFish(rand(150,W-150),rand(100,H*.7),CONFIG.fish.species.indexOf(P),randomDepth())};
 const plCats=()=>freshCats.filter(c=>/Arredo|Piante|Pesci|Anfibi|Giochi/.test(c.label)).map(c=>c.label==='Pesci'?{...c,quick:[{label:'Tutti i pesci',fn:()=>{pushUndo(true);pesciPl()}}]}:c.label==='Piante'?{...c,quick:[{label:'Foresta completa',fn:()=>{pushUndo();semina()}}]}:c);
 const plStrumenti=()=>{const ok=new Set(plCats().map(c=>c.id));return freshTools.filter(t=>(t.cat==='basic'||ok.has(t.cat))&&t.cat!=='fish').concat(FLORA.map(f=>({id:'pl-'+f[0],label:f[1],sub:f[2],cat:'plants',group:'Della foresta'})),plTools)};
-const oceanCats=[['squali','Squali e razze'],['veloci','Predatori veloci'],['altri','Altri pesci']].map(([id,label])=>({id,label,quick:[{label:'Aggiungi il gruppo',fn:tutti(id)}]})).concat({id:'sargassi',label:'Sargasso',quick:[{label:'Aggiungi sargassi',fn:sargassi}]},freshCats.find(c=>c.id==='toys'));
+const oceanCats=[['squali','Squali e razze'],['veloci','Predatori veloci'],['altri','Altri pesci']].map(([id,label])=>({id,label,quick:[{label:'Aggiungi il gruppo',fn:tutti(id)}]})).concat(freshCats.find(c=>c.id==='toys'));
 const origOcDraw=drawFish;
 drawFish=function(ctx,s,now){const P=CONFIG.fish.species[s.sp];if(!P.oc)return origOcDraw(ctx,s,now);
  const k=s.size*dScale(s),fl=Math.abs(s.flip)<.05?.05:s.flip;g=ctx;T=now*.001+s.t%10;g.save();g.translate(s.x,s.y);g.rotate((s.tilt||0)*.5+(s.giro||0)*(fl<0?-1:1));g.scale(fl*k,k);g.lineJoin='round';oceanico(P.oc,s,P);g.restore();g.globalAlpha=1};
