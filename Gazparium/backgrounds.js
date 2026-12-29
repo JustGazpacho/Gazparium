@@ -194,19 +194,76 @@ SFONDI.grotta = (g, r, fill) => {
   rupi(g, r, '#0a1c2a', .66, 120); lumi(g, r, '90,230,220', 45, .15, .65);
 };
 
+// ---- foresta: mangrovie, rovine, notte ----
+// ramo che si assottiglia lungo una curva di Bezier (p = [x0,y0, x1,y1, x2,y2, x3,y3])
+const ramo = (g, c, w0, w1, p) => {
+  const at = (t, i) => { const u = 1 - t; return u*u*u*p[i] + 3*u*u*t*p[i+2] + 3*u*t*t*p[i+4] + t*t*t*p[i+6]; };
+  g.strokeStyle = c; g.lineCap = 'round';
+  for (let k = 0; k < 24; k++) { g.lineWidth = w0 + (w1 - w0) * k / 23; g.beginPath(); g.moveTo(at(k/24, 0), at(k/24, 1)); g.lineTo(at((k+1)/24, 0), at((k+1)/24, 1)); g.stroke(); }
+};
+const chioma = (g, r, x, y, rx, ry, n, colori) => { for (let i = 0; i < n; i++) { const a = r() * T, d = Math.sqrt(r()); punto(g, colori[i % colori.length], x + Math.cos(a)*d*rx, y + Math.sin(a)*d*ry, 9 + r()*9, 4 + r()*4, r()*3); } };
+// una mangrovia: tronco storto che si divide in radici irregolari, ognuna con qualche biforcazione
+const mangrovia = (g, r, x, nodo, s, colore, luce) => {
+  const fondo = H * .94, radici = 6 + Math.floor(r() * 3), piega = (r() - .5) * 120 * s;
+  ramo(g, colore, 52*s, 34*s, [x + piega, -30, x - piega*.6, nodo*.35, x + piega*.5, nodo*.7, x, nodo]);
+  for (const d of [-1, 1]) ramo(g, colore, 18*s, 3*s, [x + piega*.2, nodo*(.3 + r()*.3), x + d*50*s, nodo*.2, x + d*110*s, nodo*.25, x + d*(140 + r()*110)*s, -20]);
+  for (let i = 0; i < radici; i++) {
+    const d = i % 2 ? 1 : -1, largo = d * (25 + r()*200) * s, y0 = nodo - r()*140*s;
+    const mx = x + largo * (.5 + r()*.2), my = nodo + (20 + r()*190)*s, fx = x + largo + d*r()*50*s;
+    const su = [x, y0, x + largo*.15, y0 + 20*s, mx - d*10*s, my - (60 + r()*70)*s, mx, my];
+    const giu = [mx, my, mx + d*(10 + r()*25)*s, my + 60*s, fx - d*(r()*60)*s, fondo - 90, fx, fondo + r()*30];
+    ramo(g, colore, (24 - i*1.5)*s, 12*s, su); ramo(g, colore, 12*s, 4*s, giu);
+    if (r() < .7) ramo(g, colore, 7*s, 2*s, [mx, my, mx - d*30*s, my + 40*s, mx - d*(10 + r()*60)*s, fondo - 100, mx - d*(20 + r()*70)*s, fondo + 20]);
+    if (luce && i < 4) ramo(g, luce, 3*s, 1, su.map((v, k) => v + (k % 2 ? -5*s : -3*s)));
+  }
+  punto(g, colore, x, nodo - 6*s, 19*s, 24*s);
+};
+SFONDI.mangrovie = (g, r, fill) => {
+  fill('#8db27a', '#1d2a18'); raggi(g, r, '240,250,200', 7, .16, W, H);
+  for (let i = 0; i < 6; i++) mangrovia(g, r, W*(i + r()*.6 + .2)/6, H*(.3 + r()*.1), .45, '#5f7c50');
+  rupi(g, r, 'rgba(45,70,40,.55)', .72, 40);
+  mangrovia(g, r, W*.14, H*.33, 1.05, '#3d2a1a', '#8a6a44');
+  mangrovia(g, r, W*.58, H*.27, .75, '#54402a', '#8f7650');
+  mangrovia(g, r, W*.9, H*.38, 1.2, '#2f2014', '#75573a');
+  for (let i = 0; i < 9; i++) chioma(g, r, W*(i + r())/9, 5 + r()*35, 120, 55, 60, ['#1f4a24', '#2f6a30', '#4a8a3c']);
+};
+
+const rocchio = (g, x, y, w, h, c) => { g.fillStyle = sfuma(g, x - w/2, 0, x + w/2, 0, [[0, c[0]], [.35, c[1]], [1, c[2]]]); g.fillRect(x - w/2, y, w, h); };
+const colonna = (g, r, x, base, alt, w, c, intera) => {
+  const cima = base - alt;
+  rocchio(g, x, base - 26, w*1.5, 26, c); rocchio(g, x, base - 44, w*1.22, 18, c);
+  rocchio(g, x, cima, w, alt - 44, c);
+  g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 3;
+  for (const f of [-.28, 0, .28]) { g.beginPath(); g.moveTo(x + f*w, cima + 8); g.lineTo(x + f*w, base - 46); g.stroke(); }
+  for (let y = base - 140; y > cima + 40; y -= 100) { g.beginPath(); g.moveTo(x - w/2, y); g.lineTo(x + w/2, y + (r()-.5)*5); g.stroke(); }
+  if (intera) { rocchio(g, x, cima - 18, w*1.3, 18, c); rocchio(g, x, cima - 40, w*1.62, 22, c); }
+  else forma(g, c[1], [x - w/2, cima + 6, x - w*.2, cima - 26, x + w*.05, cima - 4, x + w*.3, cima - 16, x + w/2, cima + 6]);
+  chioma(g, r, x - w*.3, intera ? cima - 40 : cima, w*.6, 12, 22, ['#3f7a34', '#5a9440']);
+  ramo(g, '#3f7a34', 5, 1, [x - w*.4, intera ? cima - 30 : cima, x - w, cima + 60, x - w*.2, cima + 120, x - w*.55, cima + 190]);
+};
 SFONDI.rovine = (g, r, fill) => {
-  fill('#7a9a58', '#14241a'); raggi(g, r, '235,245,190', 8, .15, W, H);
-  [[.12, .34, 1], [.27, .5, .8], [.55, .28, 1.2], [.72, .46, .9], [.9, .36, 1.1]].forEach(([fx, fy, s]) => {
-    for (let y = H * fy; y < H; y += 46 * s) { const x = W * fx + (r() - .5) * 8; forma(g, r() < .5 ? '#46564a' : '#3c4a40', [x-38*s,y, x+38*s,y, x+36*s,y+43*s, x-36*s,y+43*s]); }
-    forma(g, '#586a58', [W*fx-55*s,H*fy-22*s, W*fx+55*s,H*fy-22*s, W*fx+44*s,H*fy, W*fx-44*s,H*fy]);
-    for (let i = 0; i < 18; i++) punto(g, '#3f7030', W*fx + (r()-.5)*90*s, H*fy - 18*s + r()*26, 5 + r()*9, 3 + r()*5);
-  });
-  rupi(g, r, '#1c2a1e', .7, 60);
+  fill('#86a870', '#16261a'); raggi(g, r, '235,245,190', 8, .15, W, H);
+  const lontano = ['#5d7a58', '#688562', '#4d6a4c'], vicino = ['#8b9478', '#a7ae8e', '#4f5a48'], base = H * .92;
+  for (let i = 0; i < 6; i++) colonna(g, r, W*(i + .3 + r()*.4)/6, base - 40, 340 + r()*170, 34, lontano, r() < .4);
+  rupi(g, r, 'rgba(40,62,40,.6)', .74, 35);
+  // tempio: due colonne con architrave spezzato
+  colonna(g, r, W*.17, base, H*.64, 74, vicino, true); colonna(g, r, W*.34, base, H*.64, 74, vicino, true);
+  const tetto = base - H*.64 - 40;
+  forma(g, '#9aa283', [W*.17-80,tetto-46, W*.26,tetto-50, W*.34+55,tetto-44, W*.34+80,tetto-22, W*.34+60,tetto, W*.26,tetto+2, W*.17-80,tetto]);
+  chioma(g, r, W*.25, tetto - 46, 200, 14, 70, ['#3f7a34', '#5a9440', '#2f602a']);
+  colonna(g, r, W*.72, base, H*.44, 70, vicino, false);
+  colonna(g, r, W*.9, base, H*.58, 66, vicino, true);
 };
 
 SFONDI.notte = (g, r, fill) => {
-  fill('#163a52', '#02080c'); raggi(g, r, '170,200,255', 5, .1, W, H);
-  for (let i = 0; i < 16; i++) { const x = r() * W, w = 8 + r() * 26; tratto(g, i % 2 ? '#0b1a1c' : '#06100f', w, [x, -20, x + (r()-.5)*90, H*.4, x + (r()-.5)*140, H]); }
-  rupi(g, r, '#050d0c', .66, 90); lumi(g, r, '110,255,190', 40, .5, .7); lumi(g, r, '150,190,255', 25, .1, .55);
+  fill('#1d4a66', '#02080c');
+  const luna = g.createRadialGradient(W*.62, 0, 10, W*.62, 0, H*.8);
+  luna.addColorStop(0, 'rgba(200,225,255,.55)'); luna.addColorStop(1, 'rgba(200,225,255,0)'); g.fillStyle = luna; g.fillRect(0, 0, W, H);
+  raggi(g, r, '170,200,255', 6, .1, W, H);
+  for (let i = 0; i < 5; i++) mangrovia(g, r, W*(i + r()*.6 + .2)/5, H*(.3 + r()*.12), .5, '#143442');
+  mangrovia(g, r, W*.12, H*.34, 1.1, '#050f10', '#2c5f6a');
+  mangrovia(g, r, W*.86, H*.3, 1, '#061214', '#2c5f6a');
+  for (let i = 0; i < 8; i++) chioma(g, r, W*(i + r())/8, 5 + r()*30, 130, 55, 55, ['#040d0d', '#0a1c1a']);
+  rupi(g, r, '#050d0c', .72, 50); lumi(g, r, '110,255,190', 35, .5, .7); lumi(g, r, '150,190,255', 18, .15, .55);
 };
 })();

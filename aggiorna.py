@@ -11,7 +11,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-VERSION = "1.4.0"
+VERSION = "1.4.1"
 REPO = "JustGazpacho/Gazparium"  # da dove scaricare
 FOLDER = Path(__file__).resolve().parent
 

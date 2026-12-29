@@ -433,15 +433,15 @@ def run(folder_path: str, setup: bool, diagnosis: bool = False):
         shutil.rmtree(STORAGE / "EBWebView" / "Default" / name, ignore_errors=True)
     url = f"http://127.0.0.1:{PORT}/index.html?v={int(time.time())}"
 
+    global app_window  # serve a "SALVA e ESCI" per chiudere la finestra
     if setup:
-        webview.create_window("Gazparium - preparazione", url, maximized=True)
+        app_window = webview.create_window("Gazparium - preparazione", url, maximized=True)
     else:
         window = webview.create_window(
             TITLE, url, x=0, y=0,
             width=user32.GetSystemMetrics(0), height=user32.GetSystemMetrics(1),
             frameless=True, easy_drag=False,
         )
-        global app_window
         app_window = window
         window.events.shown += attach_behind_desktop_icons
         window.events.loaded += lambda: window.evaluate_js(LIGHT_CYCLE_JS)

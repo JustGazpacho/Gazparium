@@ -318,7 +318,7 @@ function setWallpaper(on, gesture) {
     if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
   }
 }
-for (const id of ['btnWallpaper', 'btnWallpaperVai']) document.getElementById(id).addEventListener('click', () => { setWallpaper(!wallpaperOn, true); fitTank(); });
+for (const id of ['btnWallpaper']) document.getElementById(id).addEventListener('click', () => { setWallpaper(!wallpaperOn, true); fitTank(); });
 window.addEventListener('pointermove', showWallpaperBtn);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
 if (/[?&]wallpaper=1\b/.test(location.search)) setWallpaper(true, false);
@@ -610,8 +610,8 @@ function makeItem(kind, layer, x, size, seed, patches) {
 const newShape = () => ({ seed: Math.random() * 1e9 | 0, k: rand(0.9, 1.1) });
 let nextShape = newShape(), ghost = null;
 
-const itemLayer = (tool, x, y) => tool === 'ledge' || tool === 'float' ? state.layer
-  : surfaceLayer(x, y, !SAND_ONLY.has(tool)) || 'back';
+// il livello lo decide il punto cliccato; lastre e galleggianti in acqua libera vanno al centro
+const itemLayer = (tool, x, y) => surfaceLayer(x, y, !SAND_ONLY.has(tool)) || (tool === 'ledge' || tool === 'float' ? 'mid' : 'back');
 
 function previewSpot(tool, x, y) {
   const layer = itemLayer(tool, x, y);
@@ -640,7 +640,7 @@ function addItem(kind, layer, x, size, seed, yClick, patches) {
   const it = makeItem(kind, layer, x, size, seed, patches);
   if (!bulkItems) {
     const free = freeSpot(it);
-    if (free === null) { say('Non c\'e\' spazio libero in questo livello: prova un altro livello o una dimensione piu\' piccola'); return null; }
+    if (free === null) { say('Non c’è spazio libero qui: prova un altro punto o una dimensione più piccola'); return null; }
     it.x = free;
   }
   it.y = placeY(kind, layer, it.x, yClick, it);
@@ -3451,7 +3451,14 @@ function drawCritter(g, s, now) {
 }
 
 let backdropCache = null;
+// lo sfondo si disegna sempre a zoom 1 e poi si scala in modo uniforme: con lo zoom non si deforma
 function rebuildBackdrop() {
+  const vw = W, vh = H, rs = RS;
+  W = CONFIG.tank.width; H = CONFIG.tank.height; RS = rs * vw / W;
+  try { disegnaSfondo(); } finally { W = vw; H = vh; RS = rs; }
+}
+
+function disegnaSfondo() {
   backdropCache = null;
   const tank = localStorage.getItem('aquarium-type') || 'dolce';
   if (CONFIG.backdrop.presets[state.backdrop]?.tank !== tank) state.backdrop = { dolce: 'roccia', marino: 'scogliera', oceano: 'blu', foresta: 'mangrovie' }[tank];
@@ -3666,7 +3673,7 @@ function refreshZoomUI() {
   $('#zoom').value = state.zoom;
   $('#zoomVal').textContent = state.zoom.toFixed(2).replace(/0$/, '') + 'x';
   $('#zoomInfo').textContent = empty
-    ? 'Zoom indietro = vasca piu\' larga e oggetti piu\' piccoli.'
+    ? 'Zoom indietro = vasca più larga e oggetti più piccoli.'
     : 'Disponibile solo ad acquario vuoto: usa "Svuota arredo" e "Svuota animali".';
 }
 
@@ -3728,7 +3735,7 @@ function fishMix() {
     addFishGroupAt(rand(200, W - 200), rand(180, 600), id, randomDepth(), n);
     added += countOf('fish') - before;
   }
-  say(added ? `Aggiunti ${added} pesci` : 'Limite di pesci raggiunto: alzalo nella scheda Vita');
+  say(added ? `Aggiunti ${added} pesci` : 'Limite di pesci raggiunto: alzalo in Vasca, alla voce Popolazione');
 }
 
 function invertMix() {
@@ -3740,7 +3747,7 @@ function invertMix() {
   CONFIG.critter.species.forEach((P, sp) => {
     for (let i = 0; i < (P.id === 'vampiro' ? 2 : 1); i++) if (hasRoom('critter')) { addCritter(rand(120, W - 120), 40, sp, randomDepth()); c++; }
   });
-  say(s + l + c ? `Aggiunti ${s} gamberi, ${l} lumache e ${c} altri invertebrati` : 'Limite raggiunto: alzalo nella scheda Vita');
+  say(s + l + c ? `Aggiunti ${s} gamberi, ${l} lumache e ${c} altri invertebrati` : 'Limite raggiunto: alzalo in Vasca, alla voce Popolazione');
 }
 
 function amphibianMix() {
@@ -4214,7 +4221,7 @@ function setLight(key, value) {
 function syncLightUI() {
   const L = state.lights, btn = document.getElementById('btnLight');
   for (const [id, key] of LIGHT_INPUTS) document.getElementById(id).value = L[key];
-  btn.textContent = 'Luci';
+  btn.textContent = L.on ? 'Luci accese' : 'Luci spente';
   btn.setAttribute('aria-pressed', String(L.on));
 }
 const LIGHT_INPUTS = [['lightHex', 'color'], ['lightPower', 'power'], ['lightCount', 'count'], ['lightWidth', 'width']];
@@ -4685,11 +4692,6 @@ function buildUI() {
     else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected && !typing && $('#book').hidden) { e.preventDefault(); deleteSelected(); }
     else if ((e.key === 'p' || e.key === 'P') && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) togglePause();
     else if (e.key === 'Escape') { state.selected = null; refreshSelUI(); }
-    else if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && $('#book').hidden) {
-      if (e.key === '[') stepLayer(-1);
-      else if (e.key === ']') stepLayer(1);
-      else if (/^[1-7]$/.test(e.key) && +e.key <= LAYERS.length) chooseLayer(LAYERS[+e.key - 1]);
-    }
   });
   selectTool(state.tool);
 }
@@ -4885,6 +4887,12 @@ function pushUndo(withAnimals = false) {
 function undo() {
   const e = undoStack.pop();
   if (!e) { say('Niente da annullare'); return; }
+  if (e.aggiunti) {
+    for (const a of e.aggiunti) { const list = ANIMALS[a.type].list(), i = list.indexOf(a); if (i >= 0) list.splice(i, 1); }
+    state.selected = null;
+    refreshSelUI();
+    return;
+  }
   restoreItems(e.items);
   if (e.toys) window.toyScene.restore(e.toys);
   if (e.animals) restoreAnimals(e.animals, false);
@@ -4949,10 +4957,18 @@ function startAutosave() {
   window.addEventListener('storage', e => {
     if (e.key !== SAVE_KEY || e.newValue === null || saveLocked) return;
     saveLocked = true;
-    $('#saveInfo').textContent = 'Acquario modificato in un\'altra scheda: qui il salvataggio e\' sospeso. Ricarica per riprendere.';
-    say('Questo acquario e\' stato salvato da un\'altra scheda: qui il salvataggio e\' sospeso. Ricarica la pagina.', 9000);
+    $('#saveInfo').textContent = 'Acquario modificato in un\'altra scheda: qui il salvataggio è sospeso. Ricarica per riprendere.';
+    say('Questo acquario e\' stato salvato da un\'altra scheda: qui il salvataggio è sospeso. Ricarica la pagina.', 9000);
   });
 }
+// SALVA e ESCI: salva e chiede a wallpaper_html.py di spegnere l'acquario
+$('#btnEsci').addEventListener('click', async () => {
+  save();
+  try {
+    const r = await fetch('/quit', { method: 'POST', headers: { 'X-Gazparium': 'quit' } });
+    if (!r.ok) throw new Error(r.status);
+  } catch (e) { say('Acquario salvato. Per uscire chiudi la finestra.', 6000); }
+});
 function load() {
   let raw = null;
   try {
@@ -5115,6 +5131,14 @@ function erase(x, y) {
 }
 
 function applyTool(x, y, forced) {
+  const prima = new Set(allAnimals());
+  usaStrumento(x, y, forced);
+  if (state.tool === 'erase') return;
+  const nuovi = allAnimals().filter(a => !prima.has(a));
+  if (nuovi.length) { undoStack.push({ aggiunti: nuovi }); if (undoStack.length > 40) undoStack.shift(); }
+}
+
+function usaStrumento(x, y, forced) {
   const tool = state.tool;
   if (tool.startsWith('toy-')) { pushUndo(); window.toyScene.add(tool.slice(4), x, y, state.size); return; }
   if (forced) setAutoLayer(forced);
@@ -5183,7 +5207,6 @@ fxCanvas.addEventListener('pointerdown', e => {
     state.selected = o;
     refreshSelUI();
     if (o) {
-      pushUndo();
       const { items, creatures } = collectPassengers(o);
       o.dragging = true;
       for (const q of items) q.dragging = true;
@@ -5212,6 +5235,7 @@ fxCanvas.addEventListener('pointermove', e => {
       if (s) { d.obj.depth = d.obj.dTarget = layerIndex(s); setAutoLayer(s); }
     } else {
       if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) < 6) return;
+      if (!d.moved) pushUndo();
       d.moved = true;
       const o = d.obj, nx = d.part === 'top' ? o.x : clamp(p.x + d.ox, 20, W - 20);
       const def = KINDS[o.kind];
@@ -5394,18 +5418,19 @@ const intero = e => {
 document.addEventListener('click', intero, true);
 document.addEventListener('keydown', intero, true);
 
-const linguetta = q('#btnPannello');
+const linguetta = q('#btnPannello'), SCHEDE = [['#btnAmbiente', 'env'], ['#btnVasca', 'vasca']];
 const pannello = (chiuso, ricorda) => {
   panel.classList.toggle('chiuso', chiuso);
   linguetta.textContent = chiuso ? '‹' : '›';
   linguetta.title = chiuso ? 'Mostra il catalogo' : 'Nascondi il catalogo';
   linguetta.setAttribute('aria-label', linguetta.title);
   linguetta.setAttribute('aria-expanded', String(!chiuso));
+  for (const [id, tab] of SCHEDE) q(id).setAttribute('aria-pressed', String(!chiuso && !q('#tab-' + tab).hidden));
   if (ricorda) try { localStorage.setItem('aquarium-panel', chiuso ? 'chiuso' : 'aperto'); } catch (e) {}
 };
 const vista = tab => { q(`.tabs [data-tab="${tab}"]`).click(); pannello(false, true); };
-q('#btnAmbiente').onclick = () => vista(q('#tab-env').hidden ? 'env' : 'build');
-q('#btnIndietro').onclick = () => vista('build');
+for (const [id, tab] of SCHEDE) q(id).onclick = () => vista(q('#tab-' + tab).hidden || panel.classList.contains('chiuso') ? tab : 'build');
+panel.querySelectorAll('[data-indietro]').forEach(b => b.onclick = () => vista('build'));
 linguetta.onclick = () => pannello(!panel.classList.contains('chiuso'), true);
 pannello((localStorage.getItem('aquarium-panel') || (innerWidth <= 900 ? 'chiuso' : 'aperto')) === 'chiuso');
 
@@ -5429,7 +5454,7 @@ let attesa = 0, premuto = false, ultimo = '';
 const immerso = () => document.fullscreenElement || document.body.classList.contains('desktop');
 const nascondi = () => {
   if (!immerso()) return;
-  if (premuto || dlg.open || !q('#book').hidden || document.activeElement === q('#cerca')) return sveglia();
+  if (premuto || document.querySelector('.barra:hover, .panel:hover, .linguetta:hover, .riparti:hover') || dlg.open || !q('#book').hidden || document.activeElement === q('#cerca')) return sveglia();
   document.body.classList.add('idle');
   state.hover = null; // via anche l'anteprima dello strumento
 };
@@ -5449,7 +5474,7 @@ addEventListener('load', sveglia);
 let presa = null, trascinato = false;
 addEventListener('pointerdown', e => {
   trascinato = false;
-  const el = document.body.classList.contains('desktop') && e.target.closest('.catbody, #tab-env, .bestnav, .bestdetail, .guide');
+  const el = document.body.classList.contains('desktop') && e.target.closest('.catbody, #tab-env, #tab-vasca, .bestnav, .bestdetail, .guide');
   presa = el && !e.target.closest('input') ? { el, y: e.clientY, top: el.scrollTop } : null;
 }, true);
 addEventListener('pointermove', e => {
@@ -5463,6 +5488,7 @@ addEventListener('click', e => { if (trascinato) { trascinato = false; e.stopPro
 q('#btnTutti').onclick = () => {
   const lista = groupTools(), prima = state.tool, livello = state.layer, cat = state.cat, annulla = window.pushUndo;
   annulla(true); window.pushUndo = () => {};
+  const passi = undoStack.length;
   try {
     const ids = lista.map(t => t.id).sort(() => Math.random() - 0.5), da = Math.random() * LAYERS.length | 0;
     ids.sort((a, b) => (a === 'algae') - (b === 'algae')); // le alghe per ultime: servono rocce
@@ -5480,6 +5506,6 @@ q('#btnTutti').onclick = () => {
       if (KINDS[id] && id !== 'ledge' && !KINDS[id].floating) y = groundY(layer, x);
       state.tool = id; applyTool(x, y, layer);
     });
-  } finally { window.pushUndo = annulla; setAutoLayer(livello); state.cat = cat; selectTool(prima); renderCategory(); }
+  } finally { undoStack.length = passi; window.pushUndo = annulla; setAutoLayer(livello); selectTool(prima); state.cat = cat; renderCategory(); }
 };
 })();
