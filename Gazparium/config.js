@@ -234,7 +234,7 @@ const CONFIG = {
   },
 
   backdrop: {
-    default: 'roccia',
+    default: 'sfumato',
     presets: {
       roccia:  { label: 'Parete di roccia', swatch: '#6d7276', tank: 'dolce' },
       radici:  { label: 'Radici',           swatch: '#7a5636', tank: 'dolce' },

@@ -164,8 +164,9 @@ const DRAW = {
         g.save();
         g.shadowColor = '#ff6600';
         g.shadowBlur = 12 * intensity;
-        shape(g, `rgba(255, 100, 0, ${0.9 * intensity})`, [[px, py], [px - dorsalSize, py - dorsalSize], [px - dorsalSize * 0.5, py - dorsalSize * 1.5], [px + dorsalSize * 0.4, py - dorsalSize * 0.6]]);
-        shape(g, `rgba(255, 220, 50, ${0.9 * intensity})`, [[px - 1, py - 2], [px - dorsalSize * 0.8, py - dorsalSize * 0.8], [px - dorsalSize * 0.5, py - dorsalSize * 1.2], [px + dorsalSize * 0.2, py - dorsalSize * 0.5]]);
+        const d = dorsalSize, punta = [[px - 7, py - 5], [px + d, py - d * 1.3], [px + d * 0.6, py - d * 0.4], [px + d * 1.3, py - d * 0.2], [px + 3, py + 8]];
+        shape(g, `rgba(255, 110, 0, ${0.9 * intensity})`, punta);
+        shape(g, `rgba(255, 230, 90, ${0.9 * intensity})`, punta.map(([x, y]) => [px + (x - px) * 0.55, py + (y - py) * 0.55]));
         g.restore();
       }
     }
@@ -564,7 +565,11 @@ function make(type, x, y, s) {
   return t;
 }
 Object.assign(window.toyScene, {
-  add(type, x, y, s) { toys.push(make(type, x, y, s)); save(); },
+  thumb(g, type) {
+    if (type === 'hoop') { arc(g, 0, Math.PI * 2); return; }
+    DRAW[type](g, {});
+  },
+  add(type, x, y, s, layer) { const o = make(type, x, y, s); if (layer && GROUND[type]) o.layer = layer; toys.push(o); save(); },
   preview(g, type, x, y, s, now) {
     const t = make(type, x, y, s);
     g.save(); g.globalAlpha = 0.5; drawToy(g, t, now, 'body'); if (type === 'hoop') drawToy(g, t, now, 'front'); g.restore();

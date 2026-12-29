@@ -758,7 +758,7 @@ const toyOk=id=>id!=='toy-bait'||type==='oceano';
 const PRESTITI={oceano:()=>[seaTools,seaCats,['decor','invert']],foresta:()=>[freshTools,freshCats,['shrimps','crabs','snails']]};
 function presta(){const p=PRESTITI[type]?.();if(!p)return;const[tools,cats,ids]=p;TOOLS.push(...tools.filter(t=>ids.includes(t.cat)));CATEGORIES.push(...cats.filter(c=>ids.includes(c.id)));}
 function menus(){baseMenus();presta();TOOLS.splice(0,TOOLS.length,...TOOLS.filter(t=>t.cat!=='toys'||toyOk(t.id)));if(!TOOLS.some(t=>t.cat==='toys'))CATEGORIES.splice(0,CATEGORIES.length,...CATEGORIES.filter(c=>c.id!=='toys'))}
-function baseMenus(){libro();if(type==='foresta'){TOOLS.splice(0,TOOLS.length,...plStrumenti());CATEGORIES.splice(0,CATEGORIES.length,...plCats());state.cat='plants';return}TOOLS.splice(0,TOOLS.length,...(type==='oceano'?oceanTools:isSea()?seaTools:freshTools));CATEGORIES.splice(0,CATEGORIES.length,...(type==='oceano'?oceanCats:isSea()?seaCats:freshCats));state.cat=type==='oceano'?'squali':isSea()?'reef':'plants'}
+function baseMenus(){libro();if(type==='foresta'){TOOLS.splice(0,TOOLS.length,...plStrumenti());CATEGORIES.splice(0,CATEGORIES.length,...plCats());state.cat='fish';return}TOOLS.splice(0,TOOLS.length,...(type==='oceano'?oceanTools:isSea()?seaTools:freshTools));CATEGORIES.splice(0,CATEGORIES.length,...(type==='oceano'?oceanCats:isSea()?seaCats:freshCats));state.cat=type==='oceano'?'squali':'fish'}
 function hide(){const off={water:['tannini','verde'],sand:['soil','fiume'],};
  for(const[k,v]of Object.entries(off))for(const id of v)document.querySelectorAll(`#${k}Chips [data-id="${id}"]`).forEach(b=>b.hidden=type!=='dolce'&&type!=='foresta');
  document.querySelectorAll('#backdropChips [data-id]').forEach(b=>b.hidden=CONFIG.backdrop.presets[b.dataset.id].tank!==type);
@@ -772,7 +772,7 @@ document.body.appendChild(box);
 box.addEventListener('cancel',e=>e.preventDefault());
 box.onclick=e=>{const t=e.target.dataset.t;if(t){box.close();setType(t)}};
 let wasEmpty=false;
-const watch=()=>{const e=isTankEmpty();if(e&&!wasEmpty&&!box.open)box.showModal();wasEmpty=e};
+const watch=()=>{const e=isTankEmpty();if(e&&!wasEmpty&&!box.open&&!localStorage.getItem(TYPE_KEY))box.showModal();wasEmpty=e};
 /* Alto mare e pluviali. forma: t tonno, s squalo, h martello, b spada, v vela, d alto, l lungo, o carangide, m manta, r razza, u luna, f volante, k remora */
 const OCEANO=`Squalo bianco,Carcharodon carcharias,s,567,89a,eee,0,2.6
 Squalo tigre,Galeocerdo cuvier,s,566,899,eed,1,2.5

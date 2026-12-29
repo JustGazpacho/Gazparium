@@ -343,6 +343,8 @@ CONFIG.render.showFps = false;  // niente contatore sullo sfondo
 if (typeof fpsBox !== 'undefined' && fpsBox) { fpsBox.remove(); fpsBox = null; }
 document.getElementById('btnFull').style.display = 'none';
 document.documentElement.requestFullscreen = () => Promise.resolve();
+document.body.classList.add('desktop');  // comandi a scomparsa e liste trascinabili
+dispatchEvent(new Event('load'));
 true;
 """
 

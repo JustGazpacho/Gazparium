@@ -9,63 +9,52 @@
 </head>
 <body>
   <main class="room">
-
     <section class="stage" id="stage">
       <div class="tank" id="tank">
-        <canvas id="layer-water"  aria-hidden="true"></canvas>
+        <canvas id="layer-water" aria-hidden="true"></canvas>
         <canvas id="layer-light" aria-hidden="true"></canvas>
         <div id="lamps" aria-hidden="true"></div>
         <div id="shade" aria-hidden="true"></div>
         <canvas id="layer-fx" tabindex="0" role="application" aria-label="Acquario. Con la tastiera: frecce per muovere il cursore, Invio per usare lo strumento scelto, Canc per eliminare l'elemento selezionato"></canvas>
       </div>
-      <div class="layerbar" id="layerBar" role="group" aria-label="Livello di profondita'"></div>
-      <button type="button" class="btn small floatbtn" id="btnUnwide" title="Mostra il pannello (F)">Pannello</button>
+      <button type="button" class="btn floatbtn" id="btnUnwide" title="Mostra i comandi (F)">Comandi</button>
     </section>
 
-    <aside class="panel" data-tab="build">
-      <header class="head">
-        <div>
-          <h1>Gazparium</h1>
-          <p id="count">Acquario</p>
-        </div>
-        <div class="headbtns">
-          <button type="button" class="btn small" id="btnPause" aria-pressed="false" title="Pausa (P)" aria-label="Pausa"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
-          <button type="button" class="btn small" id="btnWide" aria-pressed="false" title="Vasca a tutta finestra (F)" aria-label="Ingrandisci la vasca"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
-          <button type="button" class="btn small" id="btnFull" title="Schermo intero" aria-label="Schermo intero"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-          <button type="button" class="btn small" id="btnBook">Bestiario</button>
-          <button type="button" class="btn small round" id="btnGuide" aria-label="Guida rapida" title="Guida rapida">?</button>
-        </div>
-      </header>
+    <h1 class="marchio">Gazparium</h1>
+    <p id="count" hidden></p>
+    <div class="barra" id="barAlto">
+      <button type="button" class="btn" id="btnPause" aria-pressed="false" title="Pausa (P)">Pausa</button>
+      <button type="button" class="btn" id="btnLight" aria-pressed="true" title="Accendi o spegni le luci">Luci</button>
+      <button type="button" class="btn" id="btnBook">Bestiario</button>
+      <button type="button" class="btn" id="btnFull">Schermo intero</button>
+      <button type="button" id="btnWide" hidden aria-pressed="false">Ingrandisci</button>
+    </div>
 
+    <button type="button" class="linguetta" id="btnPannello" aria-expanded="true">&rsaquo;</button>
+    <aside class="panel" data-tab="build" aria-label="Catalogo">
       <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-tab="build" aria-selected="true" tabindex="0">Costruisci</button>
-        <button type="button" role="tab" data-tab="env" aria-selected="false" tabindex="-1">Ambiente</button>
-        <button type="button" role="tab" data-tab="life" aria-selected="false" tabindex="-1">Vita</button>
+        <button type="button" role="tab" data-tab="build" aria-selected="true">Catalogo</button>
+        <button type="button" role="tab" data-tab="env" aria-selected="false">Ambiente</button>
       </div>
-
       <section class="tabpanel" id="tab-build">
-        <div id="basicTools" class="tools basic"></div>
-        <button type="button" class="btn small" id="btnUndo" title="Ctrl+Z">Annulla</button>
+        <input type="search" id="cerca" placeholder="Cerca pesci, piante, giochi" aria-label="Cerca nel catalogo">
         <div id="catTabs" class="cattabs" role="group" aria-label="Categorie"></div>
         <div id="catBody" class="catbody"></div>
-
-        <div class="row">
-          <div class="seg" id="layerSeg" role="radiogroup" aria-label="Livello di profondita'"></div>
-        </div>
-
+        <div class="layerbar" id="layerBar" role="group" aria-label="Livello di profondita'"></div>
+        <div class="seg" id="layerSeg"></div>
         <div class="row sizerow">
           <label for="size">Dimensione</label>
           <input id="size" type="range" min="0.5" max="2.5" step="0.05" value="1">
           <output id="sizeOut">1.0x</output>
         </div>
-
         <div class="selrow" id="selRow" hidden>
           <div class="seltext"><b id="selName">Selezionato</b><small id="selInfo"></small></div>
-          <button type="button" class="btn small" id="btnDelete">Elimina</button>
+          <button type="button" class="btn" id="btnDelete">Elimina</button>
         </div>
+        <button type="button" class="btn danger" id="btnTutti">+ Uno per specie</button>
       </section>
-
       <section class="tabpanel" id="tab-env" hidden>
+        <button type="button" class="btn" id="btnIndietro">&lsaquo; Catalogo</button>
         <details class="fold" name="env" open><summary>Sfondo</summary>
         <div id="backdropChips" class="chips"></div>
         </details>
@@ -104,45 +93,34 @@
           <button type="button" class="btn" id="btnRandom">Nuovo arredamento</button>
           <button type="button" class="btn" id="btnClearAnimals">Svuota animali</button>
           <button type="button" class="btn" id="btnClear">Svuota arredo</button>
+          <button type="button" class="btn" id="btnFeed">Dai da mangiare a tutti</button>
+          <button type="button" class="btn" id="btnGuide">Guida rapida</button>
+          <button type="button" class="btn" id="btnWallpaperVai">Usa come sfondo</button>
         </div>
         <p id="saveInfo" class="saveinfo">Salvataggio automatico attivo.</p>
         </details>
-        </section>
-
-      <section class="tabpanel" id="tab-life" hidden>
-        <details class="fold" name="life" open><summary>Popolazione e limiti</summary>
+                <details class="fold" name="env"><summary>Popolazione e limiti</summary>
         <div id="limits" class="limits"></div>
         <div id="stats" class="stats"></div>
         </details>
-        <details class="fold" name="life"><summary>Aggiungi un animale</summary>
-        <div class="chips">
-          <button type="button" class="chip plain" data-pick="fish">Pesci</button>
-          <button type="button" class="chip plain" data-pick="shrimps">Gamberi</button>
-          <button type="button" class="chip plain" data-pick="crabs">Granchi</button>
-          <button type="button" class="chip plain" data-pick="snails">Lumache</button>
-          <button type="button" class="chip plain" data-pick="amphibians">Anfibi</button>
-        </div>
-        <div class="actions">
-          <button type="button" class="btn primary" id="btnFeed">Dai da mangiare</button>
-        </div>
-        </details>
-        <details class="fold" name="life"><summary>Velocita' del tempo</summary>
+        <details class="fold" name="env"><summary>Velocita' del tempo</summary>
         <div id="speedChips" class="chips"></div>
         </details>
-        <details class="fold" name="life"><summary>Riproduzione</summary>
+        <details class="fold" name="env"><summary>Riproduzione</summary>
         <div id="breedChips" class="chips"></div>
         </details>
-        </section>
-
-      <p id="status" class="status" role="status" aria-live="polite"></p>
+              </section>
     </aside>
 
+    <div class="barra" id="barGiu">
+      <div id="basicTools" class="tools basic"></div>
+      <button type="button" class="btn" id="btnUndo" title="Ctrl+Z">Annulla</button>
+      <button type="button" class="btn" id="btnAmbiente">Ambiente</button>
+      <button type="button" class="btn" id="btnSvuota">Svuota e riparti</button>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
   </main>
-
-  <div class="floatbar">
-  <button type="button" class="btn wallbtn lightbtn" id="btnLight" aria-pressed="true">Luci: on</button>
-  <button type="button" class="btn wallbtn" id="btnWallpaper" aria-pressed="false" title="Usa l'acquario come sfondo (schermo intero, resta acceso)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg> Sfondo</button>
-  </div>
+  <button type="button" class="btn wallbtn" id="btnWallpaper" aria-pressed="false">Sfondo</button>
 
   <div class="overlay" id="book" hidden>
     <div class="book" role="dialog" aria-modal="true" aria-label="Bestiario e guida">
@@ -159,13 +137,13 @@
       </div>
       <div class="bookbody guide" id="guideView" hidden>
         <ol>
-          <li><b>Parti da un acquario pronto.</b> Nella scheda <i>Ambiente</i> premi "Acquario pronto": arredo, piante e animali in un clic. Puoi rifarlo quando vuoi.</li>
-          <li><b>Aggiungi per gruppi.</b> Nella scheda <i>Costruisci</i> scegli una categoria (Arredo, Piante, Pesci, Gamberi, Granchi, Lumache, Anfibi). Alcune hanno un pulsante che aggiunge un insieme intero: "Tutte le piante (mix)", "Un branco di ogni specie"..</li>
+          <li><b>Parti da un acquario pronto.</b> Con il pulsante <i>Ambiente</i> in basso apri lo scenario e premi "Acquario pronto": arredo, piante e animali in un clic. Puoi rifarlo quando vuoi.</li>
+          <li><b>Aggiungi per gruppi.</b> Nel catalogo a destra scegli Pesci, Piante, Arredo o Altro, oppure cerca per nome. Il pulsante rosso in fondo aggiunge un esemplare di ogni voce della scheda.</li>
           <li><b>Aggiungi uno alla volta.</b> Scegli lo strumento e clicca nella vasca: un animale per clic, nel punto che scegli. Il livello segue l'altezza: clicca pi&ugrave; in alto sul fondale per metterlo dietro, pi&ugrave; in basso per metterlo davanti. Prato, Muschio e Ciottolo si possono dipingere trascinando.</li>
           <li><b>Cambia idea.</b> Con "Sposta" clicca un elemento o un animale per selezionarlo, trascinalo: su va dietro, gi&ugrave; viene avanti (per le lastre: trascina le colonne per spostarle, il piano in alto per regolare l'altezza). <i>Canc</i> lo elimina, <i>Ctrl+Z</i> annulla (anche "Acquario pronto" e "Svuota animali"). <i>P</i> mette in pausa. Da tastiera: Tab fino alla vasca, frecce per spostare il cursore, Invio per usare lo strumento.</li>
           <li><b>Non serve salvare.</b> L'acquario si salva da solo ogni minuto e quando chiudi la pagina, e lo ritrovi alla riapertura.</li>
-          <li><b>Dai da mangiare.</b> Lo strumento "Cibo" (o il pulsante nella scheda <i>Vita</i>) fa cadere pastiglie: tutti le cercano, anche su rocce e lastre.</li>
-          <li><b>Guarda la vita.</b> Nella scheda <i>Vita</i> vedi quanti animali ci sono e i limiti (puoi alzarli). Con il tempo x3 o x8 vedi nascere i piccoli (e, dopo molto tempo, gli animali invecchiano: la popolazione si assesta da sola): ereditano ogni tratto da uno dei due genitori, con qualche mutazione. Il colore dei gamberi muta un passo alla volta lungo lo schema di selezione (per esempio red cherry -> sakura -> fire red).</li>
+          <li><b>Dai da mangiare.</b> Lo strumento "Cibo" (o il pulsante dentro <i>Ambiente</i>) fa cadere pastiglie: tutti le cercano, anche su rocce e lastre.</li>
+          <li><b>Guarda la vita.</b> Dentro <i>Ambiente</i> vedi quanti animali ci sono e i limiti (puoi alzarli). Con il tempo x3 o x8 vedi nascere i piccoli (e, dopo molto tempo, gli animali invecchiano: la popolazione si assesta da sola): ereditano ogni tratto da uno dei due genitori, con qualche mutazione. Il colore dei gamberi muta un passo alla volta lungo lo schema di selezione (per esempio red cherry -> sakura -> fire red).</li>
           <li><b>Colleziona le varieta'.</b> Nel <i>Bestiario</i> ogni specie ha una scheda. Le caselle "???" si sbloccano quando in vasca compare quel disegno o quel colore.</li>
         </ol>
       </div>

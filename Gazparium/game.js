@@ -31,7 +31,7 @@ const state = {
   paused: false,
   zoom: 1,
   breeding: CONFIG.shrimp.breeding,
-  cat: 'plants',
+  cat: 'fish',
 };
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -239,11 +239,13 @@ function fitTank() {
     rebuildSand();
     return;
   }
-  tankEl.style.left = tankEl.style.top = '';
-  const pad = 14;
-  const k = Math.max(0.2, Math.min((sw - pad * 2) / W, (sh - pad * 2) / H));
-  tankEl.style.width = Math.floor(W * k) + 'px';
-  tankEl.style.height = Math.floor(H * k) + 'px';
+  const kc = Math.max(sw / W, sh / H);
+  const k = Math.max(0.2, kc);
+  const tw = Math.ceil(W * k), th = Math.ceil(H * k);
+  tankEl.style.width = tw + 'px';
+  tankEl.style.height = th + 'px';
+  tankEl.style.left = Math.round((sw - tw) / 2) + 'px';
+  tankEl.style.top = Math.round(th > sh ? sh - th : (sh - th) / 2) + 'px';
   RS = Math.min((window.devicePixelRatio || 1) * k, CONFIG.render.maxScale * QUALITY);
   for (const name of allCanvases()) {
     cvs[name].width = Math.round(W * RS);
@@ -316,7 +318,7 @@ function setWallpaper(on, gesture) {
     if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
   }
 }
-document.getElementById('btnWallpaper').addEventListener('click', () => { setWallpaper(!wallpaperOn, true); fitTank(); });
+for (const id of ['btnWallpaper', 'btnWallpaperVai']) document.getElementById(id).addEventListener('click', () => { setWallpaper(!wallpaperOn, true); fitTank(); });
 window.addEventListener('pointermove', showWallpaperBtn);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
 if (/[?&]wallpaper=1\b/.test(location.search)) setWallpaper(true, false);
@@ -4212,7 +4214,7 @@ function setLight(key, value) {
 function syncLightUI() {
   const L = state.lights, btn = document.getElementById('btnLight');
   for (const [id, key] of LIGHT_INPUTS) document.getElementById(id).value = L[key];
-  btn.textContent = L.on ? 'Luci: on' : 'Luci: off';
+  btn.textContent = 'Luci';
   btn.setAttribute('aria-pressed', String(L.on));
 }
 const LIGHT_INPUTS = [['lightHex', 'color'], ['lightPower', 'power'], ['lightCount', 'count'], ['lightWidth', 'width']];
@@ -4493,7 +4495,7 @@ function toolButton(t) {
   b.title = t.label + ' - ' + t.sub;
   b.innerHTML = `<span class="name">${t.label}</span><span class="sub">${t.sub}</span>`;
   b.addEventListener('click', () => selectTool(t.id));
-  if (/^(fish-|crit-|shrimp$|snail$|axolotl$)/.test(t.id)) miniatura(b, t.id);
+  if (t.cat !== 'basic') miniatura(b, t.id);
   return b;
 }
 
@@ -4505,11 +4507,25 @@ function miniatura(button, id) {
   requestAnimationFrame(() => {
     if (!miniature[id]) {
       const m = id.match(/^(fish|crit)-([^:]+)/), type = m ? (m[1] === 'fish' ? 'fish' : 'critter') : id;
-      const { s } = makePortraitObject({ type, sp: m?.[2] });
       const big = document.createElement('canvas'); big.width = big.height = 480;
       const g = big.getContext('2d', { willReadFrequently: true });
-      g.translate(240, 240); g.scale(3 / Math.max(1, s.size || 1), 3 / Math.max(1, s.size || 1));
-      ANIMALS[type].draw(g, s, performance.now());
+      if (m || ANIMALS[type]) {
+        const { s } = makePortraitObject({ type, sp: m?.[2] });
+        g.translate(240, 240); g.scale(3 / Math.max(1, s.size || 1), 3 / Math.max(1, s.size || 1));
+        ANIMALS[type].draw(g, s, performance.now());
+      } else if (id.startsWith('toy-')) {
+        g.translate(240, 320); g.scale(1.4, 1.4);
+        window.toyScene.thumb(g, id.slice(4));
+      } else {
+        const algae = id === 'algae', kind = algae ? 'rock' : id;
+        const it = makeItem(kind, 'mid', W / 2, 1, 424242);
+        it.y = groundY('mid', it.x) - (kind === 'ledge' ? 60 : 0);
+        if (algae) for (const u of [-26, 4, 34]) it.patches.push({ u, size: 0.9, kind: 'algae', seed: u * 977 });
+        const z = 180 / Math.max(it.hw * 1.3, it.bh, 40);
+        g.translate(240, KINDS[kind].floating ? 100 : 340); g.scale(z, z);
+        KINDS[kind].drawBack?.(g, it, 0);
+        KINDS[kind].draw(g, it, 0);
+      }
       const d = g.getImageData(0, 0, 480, 480).data;
       let x0 = 480, y0 = 480, x1 = 0, y1 = 0;
       for (let y = 0; y < 480; y++) for (let x = 0; x < 480; x++) if (d[(y * 480 + x) * 4 + 3] > 60) {
@@ -4527,44 +4543,47 @@ function buildToolPalette() {
   const basic = $('#basicTools');
   basic.innerHTML = '';
   for (const t of TOOLS.filter(x => x.cat === 'basic')) basic.appendChild(toolButton(t));
-  const tabs = $('#catTabs');
-  tabs.innerHTML = '';
-  for (const c of CATEGORIES) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip plain';
-    b.dataset.cat = c.id;
-    b.textContent = c.label;
-    b.addEventListener('click', () => { state.cat = c.id; renderCategory(); });
-    tabs.appendChild(b);
-  }
   renderCategory();
 }
 
+const GROUPS = [
+  { id: 'pesci', label: 'Pesci', cats: ['fish', 'squali', 'veloci', 'altri'] },
+  { id: 'piante', label: 'Piante', cats: ['plants', 'reef'] },
+  { id: 'arredo', label: 'Arredo', cats: ['decor'] },
+  { id: 'altro', label: 'Altro', cats: null },
+];
+const groupOf = cat => (GROUPS.find(x => x.cats?.includes(cat)) || GROUPS[3]).id;
+const groupCats = id => CATEGORIES.filter(c => groupOf(c.id) === id);
+const groupTools = () => groupCats(groupOf(state.cat)).flatMap(c => TOOLS.filter(t => t.cat === c.id));
+
 function renderCategory() {
-  document.querySelectorAll('#catTabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === state.cat)));
-  const c = CATEGORIES.find(x => x.id === state.cat) || CATEGORIES[0];
-  const body = $('#catBody');
-  body.innerHTML = '';
-  const q = document.createElement('div');
-  q.className = 'quick';
-  c.quick.forEach((a, i) => {
+  const active = groupOf(state.cat), tabs = $('#catTabs'), body = $('#catBody');
+  const query = $('#cerca').value.trim().toLowerCase();
+  tabs.innerHTML = ''; body.innerHTML = '';
+  for (const gr of GROUPS) {
+    const cats = groupCats(gr.id);
+    if (!cats.length) continue;
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'btn qbtn' + (i === 0 ? ' main' : '');
-    b.textContent = '+ ' + a.label;
-    b.addEventListener('click', a.fn);
-    q.appendChild(b);
-  });
-  body.appendChild(q);
-  const tools = TOOLS.filter(t => t.cat === c.id), groups = [...new Set(tools.map(t => t.group || ''))];
-  for (const g of groups) {
-    if (g) { const h = document.createElement('div'); h.className = 'grouphead'; h.textContent = g; body.appendChild(h); }
+    b.textContent = gr.id === 'piante' && cats[0].id === 'reef' ? 'Reef' : gr.label;
+    b.setAttribute('aria-pressed', String(!query && gr.id === active));
+    b.addEventListener('click', () => { $('#cerca').value = ''; state.cat = cats[0].id; renderCategory(); });
+    tabs.appendChild(b);
+  }
+  $('.panel').dataset.group = query ? '' : active;
+  const cats = query ? CATEGORIES : groupCats(active);
+  for (const c of cats) {
+    const tools = TOOLS.filter(t => t.cat === c.id && (!query || (t.label + ' ' + t.sub + ' ' + c.label).toLowerCase().includes(query)));
+    if (!tools.length) continue;
+    if (cats.length > 1) { const h = document.createElement('div'); h.className = 'grouphead'; h.textContent = c.label; body.appendChild(h); }
     const grid = document.createElement('div');
     grid.className = 'tools';
-    tools.filter(t => (t.group || '') === g).forEach(t => grid.appendChild(toolButton(t)));
+    for (const t of tools) { const b = toolButton(t); b.classList.add('card'); grid.appendChild(b); }
     body.appendChild(grid);
   }
+  if (!body.children.length) body.innerHTML = '<p class="vuoto">Nessun risultato in questo acquario.</p>';
+  $('#btnTutti').hidden = !!query;
+  $('#btnTutti').textContent = active === 'pesci' || active === 'piante' ? '+ Uno per specie' : '+ Uno per tipo';
   markTools();
 }
 
@@ -4587,6 +4606,7 @@ function refreshChips() {
 }
 
 function buildUI() {
+  $('#cerca').addEventListener('input', renderCategory);
   buildToolPalette();
 
   const mainTabs = [...document.querySelectorAll('.tabs [role="tab"]')];
@@ -4677,7 +4697,7 @@ function buildUI() {
 function togglePause() {
   state.paused = !state.paused;
   $('#btnPause').setAttribute('aria-pressed', String(state.paused));
-  $('#btnPause').innerHTML = state.paused ? "<svg class='ico' viewBox='0 0 24 24' aria-hidden='true'><path d='M8 5l11 7-11 7z'/></svg>" : "<svg class='ico' viewBox='0 0 24 24' aria-hidden='true'><path d='M9 5v14M15 5v14'/></svg>";
+  $('#btnPause').textContent = state.paused ? 'Riprendi' : 'Pausa';
   say(state.paused ? 'In pausa (P per riprendere)' : 'Si riparte', 1500);
 }
 
@@ -5094,10 +5114,11 @@ function erase(x, y) {
   if (it) { state.selected = it; deleteSelected(); }
 }
 
-function applyTool(x, y) {
+function applyTool(x, y, forced) {
   const tool = state.tool;
   if (tool.startsWith('toy-')) { pushUndo(); window.toyScene.add(tool.slice(4), x, y, state.size); return; }
-  if (tool !== 'erase' && tool !== 'float') {
+  if (forced) setAutoLayer(forced);
+  else if (tool !== 'erase' && tool !== 'float') {
     const s = surfaceLayer(x, y, !SAND_ONLY.has(tool));
     const swims = tool.startsWith('fish-'), animal = swims || tool.startsWith('crit-') || ['shrimp', 'snail', 'axolotl', 'food'].includes(tool);
     if (animal) setAutoLayer((!swims && s) || LAYERS[randomDepth()]);
@@ -5356,3 +5377,109 @@ requestAnimationFrame(frame);
 function syncLookUI() {
   for (const id of ['waterInt', 'sandLight', 'waterHex', 'sandHex']) document.getElementById(id).value = state[id];
 }
+// ---- pulsanti dell'interfaccia ----
+(() => {
+const q = s => document.querySelector(s), panel = q('.panel');
+const dlg = q('dialog'), apri = dlg.showModal.bind(dlg);
+const svuota = () => { for (const A of Object.values(ANIMALS)) A.list().length = 0; state.foods.length = 0; state.selected = null; restoreItems([]); window.toyScene.restore([]); refreshSelUI(); refreshStats(); };
+dlg.querySelector('p').textContent = 'Scegli l’acqua.';
+dlg.addEventListener('click', e => { if (e.target.dataset.t) { q('#cerca').value = ''; renderCategory(); undoStack.length = 0; save(); } });
+
+// schermo intero: il browser lo concede solo dopo un clic o un tasto
+let auto = true;
+const intero = e => {
+  if (e.target.closest?.('#btnFull')) { auto = !document.fullscreenElement; return; }
+  if (auto && !document.fullscreenElement && e.key !== 'Escape') document.documentElement.requestFullscreen?.().catch(() => {});
+};
+document.addEventListener('click', intero, true);
+document.addEventListener('keydown', intero, true);
+
+const linguetta = q('#btnPannello');
+const pannello = (chiuso, ricorda) => {
+  panel.classList.toggle('chiuso', chiuso);
+  linguetta.textContent = chiuso ? '‹' : '›';
+  linguetta.title = chiuso ? 'Mostra il catalogo' : 'Nascondi il catalogo';
+  linguetta.setAttribute('aria-label', linguetta.title);
+  linguetta.setAttribute('aria-expanded', String(!chiuso));
+  if (ricorda) try { localStorage.setItem('aquarium-panel', chiuso ? 'chiuso' : 'aperto'); } catch (e) {}
+};
+const vista = tab => { q(`.tabs [data-tab="${tab}"]`).click(); pannello(false, true); };
+q('#btnAmbiente').onclick = () => vista(q('#tab-env').hidden ? 'env' : 'build');
+q('#btnIndietro').onclick = () => vista('build');
+linguetta.onclick = () => pannello(!panel.classList.contains('chiuso'), true);
+pannello((localStorage.getItem('aquarium-panel') || (innerWidth <= 900 ? 'chiuso' : 'aperto')) === 'chiuso');
+
+// svuota e riparti: tutto dentro la pagina, senza popup del browser (serve anche sul desktop)
+const annullaScelta = document.createElement('button');
+annullaScelta.type = 'button'; annullaScelta.className = 'btn annulla'; annullaScelta.textContent = 'Annulla';
+annullaScelta.hidden = true; dlg.appendChild(annullaScelta);
+let riparti = false;
+const chiudiScelta = () => { riparti = false; annullaScelta.hidden = true; dlg.querySelector('p').textContent = 'Scegli l’acqua.'; };
+annullaScelta.onclick = () => { dlg.close(); chiudiScelta(); };
+// in cattura: la vasca si svuota prima che marine.js imposti il nuovo acquario
+dlg.addEventListener('click', e => { if (riparti && e.target.dataset.t) { svuota(); chiudiScelta(); } }, true);
+q('#btnSvuota').onclick = () => {
+  riparti = true; annullaScelta.hidden = false;
+  dlg.querySelector('p').textContent = 'Il contenuto attuale andrà perso.';
+  apri();
+};
+
+// a schermo intero (o sul desktop) mouse e comandi spariscono dopo 1,5 s di inattività
+let attesa = 0, premuto = false, ultimo = '';
+const immerso = () => document.fullscreenElement || document.body.classList.contains('desktop');
+const nascondi = () => {
+  if (!immerso()) return;
+  if (premuto || dlg.open || !q('#book').hidden || document.activeElement === q('#cerca')) return sveglia();
+  document.body.classList.add('idle');
+  state.hover = null; // via anche l'anteprima dello strumento
+};
+function sveglia() {
+  clearTimeout(attesa);
+  document.body.classList.remove('idle');
+  if (immerso()) attesa = setTimeout(nascondi, 1500);
+}
+addEventListener('pointermove', e => { const p = e.clientX + ',' + e.clientY; if (p !== ultimo) { ultimo = p; sveglia(); } }, true);
+addEventListener('pointerdown', () => { premuto = true; sveglia(); }, true);
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { premuto = false; sveglia(); }, true);
+for (const t of ['keydown', 'wheel']) addEventListener(t, sveglia, true);
+document.addEventListener('fullscreenchange', sveglia);
+addEventListener('load', sveglia);
+
+// sul desktop la rotellina non arriva alla pagina: le liste si scorrono trascinandole
+let presa = null, trascinato = false;
+addEventListener('pointerdown', e => {
+  trascinato = false;
+  const el = document.body.classList.contains('desktop') && e.target.closest('.catbody, #tab-env, .bestnav, .bestdetail, .guide');
+  presa = el && !e.target.closest('input') ? { el, y: e.clientY, top: el.scrollTop } : null;
+}, true);
+addEventListener('pointermove', e => {
+  if (!presa) return;
+  if (Math.abs(e.clientY - presa.y) > 6) trascinato = true;
+  if (trascinato) presa.el.scrollTop = presa.top - (e.clientY - presa.y);
+}, true);
+addEventListener('pointerup', () => { presa = null; }, true);
+addEventListener('click', e => { if (trascinato) { trascinato = false; e.stopPropagation(); e.preventDefault(); } }, true);
+
+q('#btnTutti').onclick = () => {
+  const lista = groupTools(), prima = state.tool, livello = state.layer, cat = state.cat, annulla = window.pushUndo;
+  annulla(true); window.pushUndo = () => {};
+  try {
+    const ids = lista.map(t => t.id).sort(() => Math.random() - 0.5), da = Math.random() * LAYERS.length | 0;
+    ids.sort((a, b) => (a === 'algae') - (b === 'algae')); // le alghe per ultime: servono rocce
+    ids.forEach((id, i) => {
+      // a turno su tutti i livelli di profondità
+      const layer = LAYERS[(i + da) % LAYERS.length];
+      const x = W * (0.06 + 0.88 * (i + Math.random()) / ids.length);
+      let y = H * (0.35 + Math.random() * 0.45);
+      if (id.startsWith('toy-')) { window.toyScene.add(id.slice(4), x, y, 1, layer); return; }
+      if (id === 'algae') {
+        const rocce = state.items.filter(o => !PLANTS.has(o.kind) && topAt(o, 0) !== null);
+        if (rocce.length) addPatch(rocce[Math.random() * rocce.length | 0], 'algae', 0, 0.2);
+        return;
+      }
+      if (KINDS[id] && id !== 'ledge' && !KINDS[id].floating) y = groundY(layer, x);
+      state.tool = id; applyTool(x, y, layer);
+    });
+  } finally { window.pushUndo = annulla; setAutoLayer(livello); state.cat = cat; selectTool(prima); renderCategory(); }
+};
+})();
